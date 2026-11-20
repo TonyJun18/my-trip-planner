@@ -269,7 +269,7 @@ const collapseDaysV2 = useFlag('tripDetail.ia.v2.collapseDays')
 
 
 // ── 次级工作台：按时机收纳面板（tab + 全部工具开关）──────────
-const WS_PLAN_KEYS = ['revise', 'planb', 'timegate', 'quality', 'qualityReport', 'hotel']
+const WS_PLAN_KEYS = ['revise', 'planb', 'timegate', 'quality', 'qualityReport', 'hotel', 'geogate']
 const WS_PREP_KEYS = ['booking', 'hotel', 'servicing', 'flights', 'packing', 'events']
 const WS_LIVE_KEYS = ['journey', 'expense', 'passport', 'story']
 // 已结束：行程走完了，「追踪进度」仍有意义（回顾走到了哪），但事件流重新有价值（消费/打卡记录），
@@ -285,7 +285,8 @@ const planIssues = computed(() => {
   const q = plan.value?.quality?.issues?.length || 0
   const g = plan.value?.time_gate?.issues?.length || 0
   const r = plan.value?.repeat_gate?.issues?.length || 0
-  return q + g + r
+  const geo = plan.value?.geo_gate?.issues?.length || 0
+  return q + g + r + geo
 })
 
 const journeyProgress = computed(() => {
@@ -826,6 +827,11 @@ const servicingProps = computed(() => ({
 // 备选方案预算（服务端已按站点汇总，与 budget_service 同构）
 const planBBudget = computed(() => planB.value?.budget || null)
 const planBTotal = computed(() => planBBudget.value?.total_estimated || 0)
+// 备选与淘汰理由（task-decision-drop-reason-eval）：solver 站点淘汰 + plan_b 取舍
+const planDrops = computed(() => [
+  ...(plan.value?.solver_meta?.drops || []),
+  ...((planB.value?.drops) || []),
+])
 
 // ── 批量生成日程（按日期范围） ─────────────────────────
 const genDaysVisible = ref(false)
@@ -1115,6 +1121,7 @@ onBeforeUnmount(() => {
               :plan-options="planOptions"
               :plan-b-budget="planBBudget"
               :plan-b-total="planBTotal"
+              :drops="planDrops"
               :revise-msg="reviseMsg"
               :revising="revising"
               :revise-error="reviseError"
@@ -1196,6 +1203,7 @@ onBeforeUnmount(() => {
                 :plan-options="planOptions"
                 :plan-b-budget="planBBudget"
                 :plan-b-total="planBTotal"
+                :drops="planDrops"
                 :hotel-candidates="hotelCandidates"
                 :servicing-props="servicingProps"
                 :booking-badge="bookingBadge"

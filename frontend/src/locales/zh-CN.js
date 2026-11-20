@@ -220,7 +220,7 @@ export default {
     tabEmail: '预订邮件',
     tabSocial: '社交分享',
     notePlaceholder: '粘贴攻略 / 种草笔记文本，例如：\n"第一天去西湖，绕湖走一圈，傍晚去河坊街吃小吃；第二天灵隐寺……"',
-    emailPlaceholder: '粘贴预订确认邮件原文（航司 / 酒店 / 活动），自动提取预订条目与站点候选',
+    emailPlaceholder: '粘贴预订确认邮件原文（可一次粘贴多封，转发分隔自动识别；航司 / 酒店 / 活动），自动提取预订条目与站点候选',
     socialPlaceholder: '粘贴社交分享文案（小红书 / 抖音 / IG / TikTok 的 caption + 分享链接），自动提取地点候选；链接仅识别来源平台，不会访问',
     linkPlaceholder: '粘贴公开分享链接（小红书 / 马蜂窝 / 携程等）',
     // 小红书「抄作业」引导（task：圆周旅迹招牌动作，反爬不可破 → 引导粘贴正文）
@@ -241,6 +241,7 @@ export default {
     bookingKindHotel: '酒店',
     bookingKindActivity: '活动',
     bookingMergeHint: '勾选要并入台账的条目；并入后为「处理中」，回填真实凭证后才会确认。',
+    batchDedupHint: '已自动合并 {n} 条重复（同确认码 / 同内容），保留最早一条。',
     candidateTitle: '站点候选',
     flaggedTitle: '已剥离的指令型/可疑内容（不进入候选）',
     linkFallback: '链接提取失败，已收藏为灵感链接',
@@ -311,6 +312,14 @@ export default {
     prefNightlife: '夜生活',
     prefPhoto: '摄影',
     prefHotspring: '温泉',
+    dietaryGroupTitle: '饮食偏好（可多选）',
+    dietaryVegetarian: '素食',
+    dietaryHalal: '清真',
+    dietaryNoSeafood: '海鲜忌口',
+    dietaryNoPork: '不吃猪肉',
+    dietaryGlutenFree: '无麸质',
+    dietaryNone: '无特别',
+    dietaryHint: '饮食偏好用于餐饮推荐，不构成医疗/过敏建议',
     budgetEconomy: '经济',
     budgetComfort: '舒适',
     budgetQuality: '品质',
@@ -765,6 +774,15 @@ export default {
     planBTitle: '行程备选方案',
     planBBudgetLabel: '备选预算约',
     planBHint: '备选方案仅作对比预览，切换不会改动当前行程；想采用时，可让 AI 参考备选调整，或手动编辑。',
+    // ── 备选与淘汰理由（task-decision-drop-reason-eval） ──
+    dropsTitle: '备选与淘汰理由',
+    dropsBasis: '规则库判定',
+    dropsEmpty: '无可展示理由',
+    dropReasonBudgetOver: '超出预算档',
+    dropReasonDistanceTooFar: '距锚点过远',
+    dropReasonCategoryMismatch: '类目不匹配偏好',
+    dropReasonCapacityFull: '当日容量已满',
+    dropReasonPacingConflict: '节奏冲突（行程太赶）',
     // ── PWA 离线模式 ──
     offlineMode: '离线模式',
     offlineModeHint: '当前展示的是本地缓存的行程快照，最新修改请联网后刷新查看',
@@ -978,6 +996,9 @@ export default {
     priceFrom: '¥{cost} 起',
     ratingTooltip: '高德 POI 评分（聚合展示口径，非本站用户评分）',
     basisNote: '评分来自高德 POI；房费为城市类目参考价估算，不是实时房价，请以预订平台实时价为准。',
+    // 淘汰理由对照（task-decision-drop-reason-eval）
+    dropBasis: '规则库判定',
+    dropMore: '还有 {n} 家被淘汰',
   },
   // ── 打包清单（PackingList · 纯前端零凭证） ────────────────
   packing: {
@@ -1112,6 +1133,7 @@ export default {
       repeat_gate: '重复站点',
       weather_gate: '天气感知',
       dynamic_facts: '日期特例',
+      geo_gate: '地理一致性',
     },
   },
   // ── 城市显示名（提交给后端时用中文契约值，见各组件 zh→value 映射） ──
@@ -1203,6 +1225,13 @@ export default {
     phaseUpcoming: '未开窗',
     phaseClosing: '临近截止',
     rhythmBasisNote: '规则推算（{basis}），放票/预售信息以官方渠道为准',
+    // ── 免费取消截止（task-free-cancel-deadline-eval） ──
+    cancelDeadline: '免费取消截止',
+    cancelDeadlinePh: '如 2026-12-01（以预订条款为准）',
+    cancelDeadlineDays: '免费取消截止：{n} 天后',
+    cancelDeadlineToday: '免费取消截止：今天',
+    cancelDeadlineOverdue: '免费取消已过期 {n} 天',
+    cancelDeadlineBasis: '以预订条款为准',
   },
   // ── 离线地图降级（task-offline-degrade：瓦片需联网 → 按日站点列表） ──
   mapOffline: {

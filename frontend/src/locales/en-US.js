@@ -220,7 +220,7 @@ export default {
     tabEmail: 'Booking Email',
     tabSocial: 'Social Post',
     notePlaceholder: 'Paste a travel guide / note text, e.g.\n"Day 1: walk around West Lake, then snack street in the evening; Day 2: Lingyin Temple…"',
-    emailPlaceholder: 'Paste a booking confirmation email (airline / hotel / activity) to extract bookings and stop candidates',
+    emailPlaceholder: 'Paste booking confirmation email(s) (multiple forwarded messages auto-detected; airline / hotel / activity), auto-extract booking entries and stop candidates',
     socialPlaceholder: 'Paste a social share caption + link (Xiaohongshu / Douyin / IG / TikTok) to extract place candidates; links are only recognized by platform, never fetched',
     linkPlaceholder: 'Paste a public share link (Xiaohongshu / Mafengwo / Ctrip, etc.)',
     // Xiaohongshu "copy the homework" guide (anti-scraping is not bypassed — paste the body instead)
@@ -241,6 +241,7 @@ export default {
     bookingKindHotel: 'Hotel',
     bookingKindActivity: 'Activity',
     bookingMergeHint: 'Pick entries to add to the ledger; they stay "processing" until you backfill the real credential.',
+    batchDedupHint: '{n} duplicate(s) auto-merged (same code / same content); earliest kept.',
     candidateTitle: 'Stop candidates',
     flaggedTitle: 'Stripped instruction-like / suspicious lines (not added)',
     linkFallback: 'Link extraction failed; saved as inspiration link',
@@ -311,6 +312,14 @@ export default {
     prefNightlife: 'Nightlife',
     prefPhoto: 'Photography',
     prefHotspring: 'Hot springs',
+    dietaryGroupTitle: 'Dietary (multi-select)',
+    dietaryVegetarian: 'Vegetarian',
+    dietaryHalal: 'Halal',
+    dietaryNoSeafood: 'No seafood',
+    dietaryNoPork: 'No pork',
+    dietaryGlutenFree: 'Gluten-free',
+    dietaryNone: 'No preference',
+    dietaryHint: 'Dietary preferences inform restaurant picks; not medical or allergy advice',
     budgetEconomy: 'Economy',
     budgetComfort: 'Comfort',
     budgetQuality: 'Quality',
@@ -765,6 +774,15 @@ export default {
     planBTitle: 'Alternative Itinerary',
     planBBudgetLabel: 'Alt budget ~',
     planBHint: 'The alternative is for preview/comparison only — switching won\'t change your current trip. To adopt it, ask AI to adjust toward it, or edit manually.',
+    // ── Drop reasons (task-decision-drop-reason-eval) ──
+    dropsTitle: 'Alternatives & Drop Reasons',
+    dropsBasis: 'Rule-based',
+    dropsEmpty: 'No drop reasons',
+    dropReasonBudgetOver: 'Over budget',
+    dropReasonDistanceTooFar: 'Too far from anchor',
+    dropReasonCategoryMismatch: 'Category mismatch',
+    dropReasonCapacityFull: 'Day capacity full',
+    dropReasonPacingConflict: 'Pacing conflict (too rushed)',
     // ── PWA offline mode ──
     offlineMode: 'Offline mode',
     offlineModeHint: 'Showing a local cached snapshot. Refresh when back online to see the latest changes.',
@@ -980,6 +998,9 @@ export default {
     priceFrom: 'from ¥{cost}',
     ratingTooltip: 'Amap POI rating (aggregated display, not this site’s user ratings)',
     basisNote: 'Ratings come from Amap POIs; room rates are city category reference estimates, not live prices — check the booking platform for the current rate.',
+    // Drop reasons comparison (task-decision-drop-reason-eval)
+    dropBasis: 'Rule-based',
+    dropMore: '{n} more dropped',
   },
   // ── Packing list (PackingList · pure frontend, zero credential) ──
   packing: {
@@ -1114,6 +1135,7 @@ export default {
       repeat_gate: 'Duplicate stops',
       weather_gate: 'Weather aware',
       dynamic_facts: 'Date exceptions',
+      geo_gate: 'Geo consistency',
     },
   },
   // ── City display names (submitted to backend as Chinese contract values, see zh→value maps) ──
@@ -1205,6 +1227,13 @@ export default {
     phaseUpcoming: 'Not open yet',
     phaseClosing: 'Closing soon',
     rhythmBasisNote: 'Rule-based estimate ({basis}); release/presale info is subject to official channels',
+    // ── Free cancellation deadline (task-free-cancel-deadline-eval) ──
+    cancelDeadline: 'Free cancellation deadline',
+    cancelDeadlinePh: 'e.g. 2026-12-01 (subject to booking terms)',
+    cancelDeadlineDays: 'Free cancellation ends in {n} days',
+    cancelDeadlineToday: 'Free cancellation ends today',
+    cancelDeadlineOverdue: 'Free cancellation ended {n} days ago',
+    cancelDeadlineBasis: 'Subject to booking terms',
   },
   // ── Offline map fallback (tiles need network → ordered stop list) ──
   mapOffline: {
