@@ -575,6 +575,12 @@ def build_recompute_gates(days: list[dict[str, Any]], locale: str = "zh-CN") -> 
     from app.services.trip_gap_service import check_plan_trip_gap
 
     time_gate = check_plan_time_gate({"days": days})
+    # ── HotelSwitch：同日换酒店冲突检查并入 time_gate（2026-11-22 hotel-switch-conflict）──
+    from app.services.hotel_switch_service import check_hotel_switch
+
+    time_gate["issues"] = (time_gate.get("issues") or []) + check_hotel_switch({"days": days}, locale=locale)
+    time_gate["warning_count"] = len(time_gate.get("issues") or [])
+    time_gate["passed"] = not (time_gate.get("issues") or [])
     dyn_facts = check_plan_dynamic_facts({"days": days})
     repeat_gate = check_plan_repeat_gate({"days": days})
     geo_gate = check_plan_geo_gate({"days": days}, locale=locale)

@@ -568,6 +568,14 @@ class FinalizePlanStep(PipelineStep):
         from app.services.time_validation import check_plan_time_gate
 
         time_gate = check_plan_time_gate(plan, locale=locale)
+        # ── HotelSwitch：同日换酒店冲突检查（2026-11-22 hotel-switch-conflict）──
+        # 识别换宿日（同日 ≥2 酒店站）→ 顺序/距离/衔接三档 warning。
+        # 并入 time_gate issues（不新增 gate）：warnings 循环复用 message 键。
+        from app.services.hotel_switch_service import check_hotel_switch
+
+        time_gate["issues"] = (time_gate.get("issues") or []) + check_hotel_switch(plan, locale=locale)
+        time_gate["warning_count"] = len(time_gate.get("issues") or [])
+        time_gate["passed"] = not (time_gate.get("issues") or [])
         plan["time_gate"] = {
             **{k: v for k, v in time_gate.items() if k != "issues"},
             "issues": time_gate.get("issues") or [],
