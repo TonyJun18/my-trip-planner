@@ -65,6 +65,10 @@
 | P3 | `task-visa-rules-eval` | 2026-11-20 竞品（Everway 按旅行者检查签证/护照规则） | 静态规则库（中国护照免签/落地签/电子签）评估 + 数据源矩阵（静态表维护成本 vs 官方 API 需凭证）；与 open-hours-real-eval 同构；大概率记降级关单但需正式评估记录；证据见 competitive-analysis/2026-11-20.md §三 G3 |
 | P2 | `task-mcp-export-eval` | 2026-11-20 竞品（Everway 提供 MCP 连 Claude/ChatGPT/Cursor 查行程总花费） | MCP 只读薄壳包既有 API（get_my_trips/get_trip_overview/export/property_qa，10-28 chat_trip_tools 内核已在）+ README 自托管说明；零新后端逻辑；风险：MCP 生态演进 + 运行基础设施；证据见 competitive-analysis/2026-11-20.md §三 G4 |
 | P2 | `content-google-maps-ask-maps` | 2026-11-20 竞品（Google Ask Maps 11-16 官宣欧洲 30 国 + 豆包找店 11-16 + 携程 Trip.Planner 11-19 峰会） | 文章 18《地图就是规划器？》：规划被嵌入地图/对话/OTA 主流程（平台挤压第三波，接 15/16/17 文）；独立层剩「规划后链路深度 + 中立 + 免费」+ Everway 行前整理新缝隙；证据见 competitive-analysis/2026-11-20.md §三 G5 |
+| P2 | `task-budget-reshuffle-eval` | 2026-11-22 竞品（G8Trip 预算内重排「Set a limit → Vani reshuffles」，boredom-at-work 11-16） | 预算上限 → 候选排序「预算优先」档 + 替代候选降级 → 复用 reorder-commit 原子落库 + 重排后预算摘要；solver/optimizer 内核已在 main，缺「按预算重排」显式动作；证据见 competitive-analysis/2026-11-22.md §三 G1 |
+| P2 | `task-preference-feedback-eval` | 2026-11-22 竞品（Dople 偏好调查 → 付费 Trip Project 跨行程复用） | 行程后信号（rating/visited/check/delay）规则式写回偏好画像（防污染：单次信号权重上限、可清除）；preference_service 注入已在 main，缺「写回闭环」；证据见 competitive-analysis/2026-11-22.md §三 G2 |
+| P2 | `task-hotel-shortlist-compare-eval` | 2026-11-22 竞品（TripBriefing 每站 3 选酒店 + Agoda 实价 + 税费口径，boredom-at-work 11-16） | 候选酒店并排对比卡（星级/评分/估算价位/距当日站点距离），basis=estimate 如实标注、不接真实价；酒店候选池兜底已在 main，缺「并排对比」形态；证据见 competitive-analysis/2026-11-22.md §三 G3 |
+| P2 | `content-xiaohongshu-acquisition` | 2026-11-22 竞品（小红书全资收购圆周旅迹，钛媒体 + 天眼查股权变更） | 文章《攻略工具的终局：内容平台收编中间层》：内容×工具整合第三例（Tripnotes 关停重生 / Layla 被 Expedia 收编 / 圆周旅迹被小红书收编），独立层剩平台拿不走的东西（质检/修订闭环/中立/数据自由）；接 15-18 文；证据见 competitive-analysis/2026-11-22.md §三 G4 |
 
 > 2026-11-15 竞品分析（nightly/competitive-analysis/2026-11-15.md）新增 5 项候选（open-slot / multicity-optimizer / price-watch-mini / paste-any-plan / content-16）+ 备注不排期项（credits 经济、确认单图片 OCR、一键结清）。全部先入候选池，由用户/队列腾位后晋升 §1。
 >
