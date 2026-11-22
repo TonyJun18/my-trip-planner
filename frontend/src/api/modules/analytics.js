@@ -47,6 +47,25 @@ export function trackEvent(name, payload = {}) {
   }
 }
 
+// 一次性守卫：终态漏斗事件可能同时经 WS 与轮询到达，同一 key 只计一次
+const _funnelOnce = new Set()
+
+/**
+ * 同一 key 只放行一次（空 key 不拦截）。
+ * 用于 plan_completed：WS 完成与轮询兜底都调用 finishSuccess 时避免重复计数。
+ */
+export function consumeFunnelOnce(key) {
+  if (!key) return true
+  if (_funnelOnce.has(key)) return false
+  _funnelOnce.add(key)
+  return true
+}
+
+/** 仅测试用：清空一次性守卫。 */
+export function resetFunnelOnce() {
+  _funnelOnce.clear()
+}
+
 const ANON_SESSION_KEY = 'trip_planner_anon_session'
 
 /**

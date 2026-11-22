@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import * as api from '@/api'
-import { trackFunnel, FUNNEL_EVENTS } from '@/api/modules/analytics'
+import { trackFunnel, FUNNEL_EVENTS, consumeFunnelOnce } from '@/api/modules/analytics'
 import { useAuthStore } from '@/stores/auth'
 import HotelRecommend from '@/components/HotelRecommend.vue'
 import QualityCard from '@/components/QualityCard.vue'
@@ -442,10 +442,13 @@ function onTaskStatus(task) {
 
 function finishSuccess(task) {
   submitting.value = false
-  trackFunnel(FUNNEL_EVENTS.planCompleted, {
-    trip_id: task.trip_id || undefined,
-    payload: { task_id: task.task_id },
-  })
+  // WS 与轮询都可能触发 finishSuccess：同一任务只计一次完成
+  if (consumeFunnelOnce(`plan_completed:${task.task_id || ''}`)) {
+    trackFunnel(FUNNEL_EVENTS.planCompleted, {
+      trip_id: task.trip_id || undefined,
+      payload: { task_id: task.task_id },
+    })
+  }
   result.value = { ...task, trace: task.trace || [] }
   if (!liveState.value && task.events?.length) {
     // 轮询路径（WS 未通）：用服务端持久化 events 重建阶段视图
