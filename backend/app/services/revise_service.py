@@ -572,11 +572,13 @@ def build_recompute_gates(days: list[dict[str, Any]], locale: str = "zh-CN") -> 
     from app.services.repeat_detector import check_plan_repeat_gate
     from app.services.time_validation import check_plan_time_gate
     from app.services.dynamic_facts import check_plan_dynamic_facts
+    from app.services.trip_gap_service import check_plan_trip_gap
 
     time_gate = check_plan_time_gate({"days": days})
     dyn_facts = check_plan_dynamic_facts({"days": days})
     repeat_gate = check_plan_repeat_gate({"days": days})
     geo_gate = check_plan_geo_gate({"days": days}, locale=locale)
+    trip_gap = check_plan_trip_gap({"days": days}, locale=locale)
     return {
         "time_gate": {
             **{k: v for k, v in time_gate.items() if k != "issues"},
@@ -596,6 +598,11 @@ def build_recompute_gates(days: list[dict[str, Any]], locale: str = "zh-CN") -> 
         "geo_gate": {
             **{k: v for k, v in geo_gate.items() if k != "issues"},
             "issues": geo_gate.get("issues") or [],
+            "basis": "rule_based",
+        },
+        "trip_gap": {
+            **{k: v for k, v in trip_gap.items() if k != "issues"},
+            "issues": trip_gap.get("issues") or [],
             "basis": "rule_based",
         },
     }
@@ -634,6 +641,7 @@ async def _recompute_budget(db: AsyncSession, trip: Trip) -> None:
     dyn_facts = gates["dynamic_facts"]
     repeat_gate = gates["repeat_gate"]
     geo_gate = gates["geo_gate"]
+    trip_gap = gates["trip_gap"]
 
     # 天气校验（WeatherGate）随修订重算：雨天/酷暑提示同步刷新
     # （plan.weather 快照在修订时不重取——预报时效短，修订只是站点级调整，
@@ -698,6 +706,11 @@ async def _recompute_budget(db: AsyncSession, trip: Trip) -> None:
             "geo_gate": {
                 **{k: v for k, v in geo_gate.items() if k != "issues"},
                 "issues": geo_gate.get("issues") or [],
+                "basis": "rule_based",
+            },
+            "trip_gap": {
+                **{k: v for k, v in trip_gap.items() if k != "issues"},
+                "issues": trip_gap.get("issues") or [],
                 "basis": "rule_based",
             },
             "weather_gate": {

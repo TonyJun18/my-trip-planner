@@ -147,6 +147,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "plan.warning.geogate": "[地理一致性] {message}{extra}",
         "plan.warning.geogate.sugg": "（{suggestion}）",
         "plan.trace.geogate.warn": "地理一致性校验发现 {n} 个离群站点（规则库）",
+        # ── trip_gap 结构缺口审计（2026-11-22 trip-gap-audit）──
+        "plan.warning.tripgap": "[结构缺口] {message}{extra}",
+        "plan.warning.tripgap.sugg": "（{suggestion}）",
+        "plan.trace.tripgap.warn": "结构缺口审计发现 {n} 处缺口（规则库）",
         # ── multicity 多城市衔接（task-multi-city-segments）────
         "multicity.summary.single": "单城市行程，无需分段衔接",
         "multicity.summary.pass": "多城市分段 {n} 段，段间交通已插入排程",
@@ -454,6 +458,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "plan.warning.geogate": "[Geo] {message}{extra}",
         "plan.warning.geogate.sugg": " ({suggestion})",
         "plan.trace.geogate.warn": "Geographic consistency check found {n} outlying stops (rule-based)",
+        # ── trip_gap structural gap audit (2026-11-22) ──
+        "plan.warning.tripgap": "[Gap] {message}{extra}",
+        "plan.warning.tripgap.sugg": " ({suggestion})",
+        "plan.trace.tripgap.warn": "Trip-gap audit found {n} structural gaps (rule-based)",
         # ── multicity ───────────────────────────────────
         "multicity.summary.single": "Single-city trip — no inter-city segments needed",
         "multicity.summary.pass": "Multi-city trip split into {n} segments; transfers added to the schedule",

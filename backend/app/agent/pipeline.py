@@ -707,6 +707,35 @@ class FinalizePlanStep(PipelineStep):
             "issues": geo_gate.get("issues") or [],
         })
 
+        # ── TripGap：结构缺口确定性审计（2026-11-22 trip-gap-audit）──
+        # 空白天 / 未覆盖的夜 / 缺返程 / 段间无衔接——与 GeoGate 同构：
+        # 只报告不阻断；数据不足（无 days）→ 沉默。
+        from app.services.trip_gap_service import check_plan_trip_gap
+
+        gap_gate = check_plan_trip_gap(plan, locale=locale)
+        plan["trip_gap"] = {
+            **{k: v for k, v in gap_gate.items() if k != "issues"},
+            "issues": gap_gate.get("issues") or [],
+            "basis": "rule_based",
+        }
+        for iss in gap_gate.get("issues") or []:
+            plan.setdefault("warnings", []).append(
+                t(locale, "plan.warning.tripgap", message=iss.get("issue") or "",
+                  extra=(t(locale, "plan.warning.tripgap.sugg", suggestion=iss.get("suggestion")) if iss.get("suggestion") else ""))
+            )
+        if gap_gate.get("issues"):
+            _append_trace({
+                "agent": "TripGap",
+                "action": "check_trip_gap",
+                "observation": t(locale, "plan.trace.tripgap.warn", n=gap_gate.get("warning_count", 0)),
+                "status": "warning",
+            })
+        A._fire_artifact("trip_gap", {
+            "passed": gap_gate.get("passed"),
+            "warning_count": gap_gate.get("warning_count", 0),
+            "issues": gap_gate.get("issues") or [],
+        })
+
         # ── SolverGate：确定性求解（任务floattrip-borrow Story 4）──
         # LLM 候选 → 规则排序 + 时间/距离硬约束校验 + 有限修复。
         # 产出 plan.solver_meta（排序依据/校验结果/修复记录）；不通过 → warnings
