@@ -69,8 +69,14 @@
 | P2 | `task-trip-gap-audit-eval` | 2026-11-21 竞品（Everway MCP skill trip-gap-audit） | 行程缺口确定性审计：空白天/未覆盖的夜/缺返程/段间无衔接均非现有五门质检（time/weather/repeat/dynamic_facts/geo）输出，grep services 无对应服务；评估最小版纯函数读 plan days/stops（零凭证，与 quality_report 同构）→ 缺口清单 warnings + 质检透出；证据见 competitive-analysis/2026-11-21.md §三 G2 |
 | P2 | `task-mcp-export-eval`（证据升级） | 2026-11-21：Everway MCP 开源收敛生态风险（20 工具 + OAuth 2.1 + 5 客户端 + 免费档只读） | 原 11-20 G4 评估不变（薄壳包 chat_trip_tools 只读内核 + README 自托管说明），「MCP 生态演变」风险已被官方开源参考实现收敛，优先级可上调；证据见 competitive-analysis/2026-11-21.md §三 G3 |
 | P2 | `content-platform-takeover-3` | 2026-11-21（Booking Vayo $100M 读收件箱 + Expedia Layla Creator Studio 创作者佣金链） | 18 文《地图就是规划器？》素材加厚或裂 19 文《收件箱就是行程？》：平台挤压从地图/对话/OTA 扩到创作者内容 + 收件箱数据双新通道；代码引用逐条核验（email_import 批量/free-cancel-deadline/六通道/导出）；证据见 competitive-analysis/2026-11-21.md §三 G4 |
+| P2 | `task-budget-reshuffle-eval` | 2026-11-22 竞品（G8Trip 预算内重排「Set a limit → Vani reshuffles」，boredom-at-work 11-16） | 预算上限 → 候选排序「预算优先」档 + 替代候选降级 → 复用 reorder-commit 原子落库 + 重排后预算摘要；solver/optimizer 内核已在 main，缺「按预算重排」显式动作；证据见 competitive-analysis/2026-11-22.md §三 G1 |
+| P2 | `task-preference-feedback-eval` | 2026-11-22 竞品（Dople 偏好调查 → 付费 Trip Project 跨行程复用） | 行程后信号（rating/visited/check/delay）规则式写回偏好画像（防污染：单次信号权重上限、可清除）；preference_service 注入已在 main，缺「写回闭环」；证据见 competitive-analysis/2026-11-22.md §三 G2 |
+| P2 | `task-hotel-shortlist-compare-eval` | 2026-11-22 竞品（TripBriefing 每站 3 选酒店 + Agoda 实价 + 税费口径，boredom-at-work 11-16） | 候选酒店并排对比卡（星级/评分/估算价位/距当日站点距离），basis=estimate 如实标注、不接真实价；酒店候选池兜底已在 main，缺「并排对比」形态；证据见 competitive-analysis/2026-11-22.md §三 G3 |
+| P2 | `content-xiaohongshu-acquisition` | 2026-11-22 竞品（小红书全资收购圆周旅迹，钛媒体 + 天眼查股权变更） | 文章《攻略工具的终局：内容平台收编中间层》：内容×工具整合第三例（Tripnotes 关停重生 / Layla 被 Expedia 收编 / 圆周旅迹被小红书收编），独立层剩平台拿不走的东西（质检/修订闭环/中立/数据自由）；接 15-18 文；证据见 competitive-analysis/2026-11-22.md §三 G4 |
 
 > 2026-11-21 竞品分析（nightly/competitive-analysis/2026-11-21.md）新增 4 项候选（cancel-reminder-24h / trip-gap-audit / mcp-export 证据升级 / content-18 或 19 文素材）+ 复核备注（确认单归集战场升温再印证零凭证路线、MCP 开源参考收敛）。全部先入候选池，由用户/队列腾位后晋升 §1。
+
+> 2026-11-22 竞品分析（nightly/competitive-analysis/2026-11-22.md）新增 4 项候选（budget-reshuffle / preference-feedback / hotel-shortlist-compare / content-小红书收编）。全部先入候选池，由用户/队列腾位后晋升 §1。
 
 > 2026-11-15 竞品分析（nightly/competitive-analysis/2026-11-15.md）新增 5 项候选（open-slot / multicity-optimizer / price-watch-mini / paste-any-plan / content-16）+ 备注不排期项（credits 经济、确认单图片 OCR、一键结清）。全部先入候选池，由用户/队列腾位后晋升 §1。
 >
