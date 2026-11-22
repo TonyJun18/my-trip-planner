@@ -35,3 +35,6 @@ backend/var/
 
 # Hermes superpowers 工作区（不入库）
 .superpowers/
+
+# git worktrees 隔离工作区（不入库）
+.worktrees/
