@@ -73,10 +73,15 @@
 | P2 | `task-preference-feedback-eval` | 2026-11-22 竞品（Dople 偏好调查 → 付费 Trip Project 跨行程复用） | **评估通过已立项** OpenSpec `2026-11-22-preference-feedback`（rating/visited/check/delay 规则式写回偏好画像，防污染：单次权重上限 0.1 + 可清除 + 指纹幂等）；preference_service 注入已在 main，缺「写回闭环」；证据见 competitive-analysis/2026-11-22.md §三 G2 + evaluations/task-preference-feedback-eval-2026-11-22.md |
 | P2 | `task-hotel-shortlist-compare-eval` | 2026-11-22 竞品（TripBriefing 每站 3 选酒店 + Agoda 实价 + 税费口径，boredom-at-work 11-16） | **评估通过已立项** OpenSpec `2026-11-22-hotel-shortlist-compare`（每站 ≤3 家并排对比卡：星级/评分/估算价位/距当日站点距离，basis=estimate 如实标注、不接真实价）；search_hotels + estimate_hotel_cost + HotelRecommend 已在 main，缺「并排对比」形态；证据见 competitive-analysis/2026-11-22.md §三 G3 + evaluations/task-hotel-shortlist-compare-eval-2026-11-22.md |
 | P2 | `content-xiaohongshu-acquisition` | 2026-11-22 竞品（小红书全资收购圆周旅迹，钛媒体 + 天眼查股权变更） | **已立项** OpenSpec `2026-11-22-content-xiaohongshu-acquisition`（文章《攻略工具的终局：内容平台收编中间层》纯 docs，编号 19 以发布清单续号为准）：内容×工具整合第三例（Tripnotes 关停重生 / Layla 被 Expedia 收编 / 圆周旅迹被小红书收编），独立层剩平台拿不走的东西（质检/修订闭环/中立/数据自由）；接 15-18 文；证据见 competitive-analysis/2026-11-22.md §三 G4 |
+| P2 | `task-flexible-date-eval` | 2026-11-23 竞品（KAYAK Ask AI 30% 对话含弹性日期，官方 11-17） | 评估「知道去哪但没定日期」的弹性起点：PlanWizard 日期必填无弹性入口；最小版=允许省略日期 + 规则化季节建议窗口（复用 inspiration 季节档），或先评估「还没定日期」开关交互成本；零凭证；证据见 competitive-analysis/2026-11-23.md §三 G1 |
+| P2 | `task-nl-description-search-eval` | 2026-11-23 竞品（Expedia NL Search 10-28 + Highlights 一句话输入 11 月） | 评估「描述需求→规划请求结构化」：NL 意图解析（目的地/日期/预算/同行/兴趣/节奏关键词→PlanRequest 预填），与 note_import 敌意剥离同构复用 _INJECTION_RE，零 LLM 规则解析 + schema 校验不编造，入口=PlanWizard「用一句话描述」折叠框；证据见 competitive-analysis/2026-11-23.md §三 G2 |
+| P2 | `task-tiered-quota-eval` | 2026-11-23 竞品（Highlights 免登录 3 次/天 + 账号 20 次/天，官方 2026-11） | **guest-trial（10-15 关单）重开条件的证据升级**：分级免费配额成行业标准姿势；评估匿名试用（IP 限流 + 匿名配额表 + 24h 过期清理 + claim token）是否值得用户立项；🔴 需用户决策，worker 不自行实现；证据见 competitive-analysis/2026-11-23.md §三 G3 |
 
 > 2026-11-21 竞品分析（nightly/competitive-analysis/2026-11-21.md）新增 4 项候选（cancel-reminder-24h / trip-gap-audit / mcp-export 证据升级 / content-18 或 19 文素材）+ 复核备注（确认单归集战场升温再印证零凭证路线、MCP 开源参考收敛）。全部先入候选池，由用户/队列腾位后晋升 §1。
 
 > 2026-11-22 竞品分析（nightly/competitive-analysis/2026-11-22.md）新增 4 项候选（budget-reshuffle / preference-feedback / hotel-shortlist-compare / content-小红书收编）。全部先入候选池，由用户/队列腾位后晋升 §1。
+
+> 2026-11-23 竞品分析（nightly/competitive-analysis/2026-11-23.md）新增 3 项候选（flexible-date / nl-description-search / tiered-quota）。全部先入候选池，由用户/队列腾位后晋升 §1。
 
 > 2026-11-15 竞品分析（nightly/competitive-analysis/2026-11-15.md）新增 5 项候选（open-slot / multicity-optimizer / price-watch-mini / paste-any-plan / content-16）+ 备注不排期项（credits 经济、确认单图片 OCR、一键结清）。全部先入候选池，由用户/队列腾位后晋升 §1。
 >
