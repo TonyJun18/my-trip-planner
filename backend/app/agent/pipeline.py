@@ -568,6 +568,17 @@ class FinalizePlanStep(PipelineStep):
         from app.services.time_validation import check_plan_time_gate
 
         time_gate = check_plan_time_gate(plan, locale=locale)
+        # ── OpenSlot：开放时段占位占用检查（2026-11-22 open-slot）──
+        # 用户声明的留白时段被站点占用 → warning；并入 time_gate issues（不新增 gate）。
+        # open_slots 来自 request（PlanRequest.open_slots），注入 plan 供校验器消费。
+        _open_slots = request.get("open_slots") or []
+        if _open_slots:
+            plan["open_slots"] = _open_slots
+            from app.services.open_slot_validation import check_open_slot_issues
+
+            time_gate["issues"] = (time_gate.get("issues") or []) + check_open_slot_issues(plan, locale=locale)
+            time_gate["warning_count"] = len(time_gate.get("issues") or [])
+            time_gate["passed"] = not (time_gate.get("issues") or [])
         # ── HotelSwitch：同日换酒店冲突检查（2026-11-22 hotel-switch-conflict）──
         # 识别换宿日（同日 ≥2 酒店站）→ 顺序/距离/衔接三档 warning。
         # 并入 time_gate issues（不新增 gate）：warnings 循环复用 message 键。
