@@ -30,8 +30,10 @@
 
 ### Requirement: 豁免与边界
 
-交通占位站（`is_transfer` / 名称含「交通占位」）SHALL 豁免 `empty_day` 判定；
-单日行程（1 天）SHALL 不查 `uncovered_night`（当日往返无住宿需求是常态）。
+交通占位站（`is_transfer` / 名称含「交通占位」）SHALL 豁免 `empty_day` 判定——仅含交通占位
+（无实际游玩内容）的天 SHALL **不**视为空白天（赶路日是有效安排，不误伤）；`empty_day`
+仅当某天 `stops` 完全为空时触发。单日行程（1 天）SHALL 不查 `uncovered_night`（当日往返
+无住宿需求是常态）。
 
 #### Scenario: 单日不误伤
 

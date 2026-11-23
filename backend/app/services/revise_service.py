@@ -560,23 +560,48 @@ async def _enforce_driving_constraints(trip: Trip, *, locale: str = "zh-CN") -> 
     )
 
 
-def build_recompute_gates(days: list[dict[str, Any]], locale: str = "zh-CN") -> dict[str, Any]:
+def build_recompute_gates(days: list[dict[str, Any]], locale: str = "zh-CN",
+                          plan: dict[str, Any] | None = None) -> dict[str, Any]:
     """修订后重算质检 gate（纯函数）：time_gate / dynamic_facts / repeat_gate / geo_gate。
 
     与修订主流程共享同一规则库（同源纯函数），任何修订路径都能拿到一致的新 gate；
     geo_gate 复用地里一致性质检（质心锚定 + 离群检测），移除离群站后重算即消除 warning。
     weather_gate 需要 plan.weather 快照（修订不重取预报），不在本函数内计算。
+
+    plan（可选）：含 open_slots 的完整 plan dict（如 TripPlan.plan_data 快照），
+    提供时并入 open_slot 占用检查（修订重算，spec 2026-11-22-open-slot）；
+    缺省 None → 跳过 open_slot（向后兼容）。
     """
     locale = normalize_locale(locale)
     from app.services.geo_sanity import check_plan_geo_gate
     from app.services.repeat_detector import check_plan_repeat_gate
     from app.services.time_validation import check_plan_time_gate
     from app.services.dynamic_facts import check_plan_dynamic_facts
+    from app.services.trip_gap_service import check_plan_trip_gap
 
     time_gate = check_plan_time_gate({"days": days})
+    # ── HotelSwitch：同日换酒店冲突检查并入 time_gate（2026-11-22 hotel-switch-conflict）──
+    from app.services.hotel_switch_service import check_hotel_switch
+
+    time_gate["issues"] = (time_gate.get("issues") or []) + check_hotel_switch({"days": days}, locale=locale)
+    time_gate["warning_count"] = len(time_gate.get("issues") or [])
+    time_gate["passed"] = not (time_gate.get("issues") or [])
+    # ── OpenSlot：开放时段占位占用检查并入 time_gate（2026-11-22 open-slot）──
+    # plan 快照含 open_slots 时重算占用 warning（修订后补上留白核对）；
+    # 无快照/无 open_slots → 跳过（请求级输入不在 Trip 模型内，诚实沉默）。
+    _open_slots = (plan or {}).get("open_slots")
+    if _open_slots:
+        from app.services.open_slot_validation import check_open_slot_issues
+
+        time_gate["issues"] = (time_gate.get("issues") or []) + check_open_slot_issues(
+            {"days": days, "open_slots": _open_slots}, locale=locale
+        )
+        time_gate["warning_count"] = len(time_gate.get("issues") or [])
+        time_gate["passed"] = not (time_gate.get("issues") or [])
     dyn_facts = check_plan_dynamic_facts({"days": days})
     repeat_gate = check_plan_repeat_gate({"days": days})
     geo_gate = check_plan_geo_gate({"days": days}, locale=locale)
+    trip_gap = check_plan_trip_gap({"days": days}, locale=locale)
     return {
         "time_gate": {
             **{k: v for k, v in time_gate.items() if k != "issues"},
@@ -596,6 +621,11 @@ def build_recompute_gates(days: list[dict[str, Any]], locale: str = "zh-CN") -> 
         "geo_gate": {
             **{k: v for k, v in geo_gate.items() if k != "issues"},
             "issues": geo_gate.get("issues") or [],
+            "basis": "rule_based",
+        },
+        "trip_gap": {
+            **{k: v for k, v in trip_gap.items() if k != "issues"},
+            "issues": trip_gap.get("issues") or [],
             "basis": "rule_based",
         },
     }
@@ -629,11 +659,17 @@ async def _recompute_budget(db: AsyncSession, trip: Trip) -> None:
 
     # 质检 gate 随修订重算（time_gate / dynamic_facts / repeat_gate / geo_gate）：
     # 闭馆到达/单日过满/日期特例/重复站点/地理离群提示同步刷新（同源纯函数）
-    gates = build_recompute_gates(new_days)
+    # open_slots 从最新 plan 快照取（请求级输入保留在 plan_data），供 open_slot 占用重算
+    _latest_plan_snapshot = (trip.plans or [None])[0]
+    _open_slots_plan: dict[str, Any] | None = None
+    if _latest_plan_snapshot is not None and isinstance(_latest_plan_snapshot.plan_data, dict):
+        _open_slots_plan = _latest_plan_snapshot.plan_data
+    gates = build_recompute_gates(new_days, plan=_open_slots_plan)
     time_gate = gates["time_gate"]
     dyn_facts = gates["dynamic_facts"]
     repeat_gate = gates["repeat_gate"]
     geo_gate = gates["geo_gate"]
+    trip_gap = gates["trip_gap"]
 
     # 天气校验（WeatherGate）随修订重算：雨天/酷暑提示同步刷新
     # （plan.weather 快照在修订时不重取——预报时效短，修订只是站点级调整，
@@ -698,6 +734,11 @@ async def _recompute_budget(db: AsyncSession, trip: Trip) -> None:
             "geo_gate": {
                 **{k: v for k, v in geo_gate.items() if k != "issues"},
                 "issues": geo_gate.get("issues") or [],
+                "basis": "rule_based",
+            },
+            "trip_gap": {
+                **{k: v for k, v in trip_gap.items() if k != "issues"},
+                "issues": trip_gap.get("issues") or [],
                 "basis": "rule_based",
             },
             "weather_gate": {

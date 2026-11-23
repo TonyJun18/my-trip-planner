@@ -568,6 +568,25 @@ class FinalizePlanStep(PipelineStep):
         from app.services.time_validation import check_plan_time_gate
 
         time_gate = check_plan_time_gate(plan, locale=locale)
+        # ── OpenSlot：开放时段占位占用检查（2026-11-22 open-slot）──
+        # 用户声明的留白时段被站点占用 → warning；并入 time_gate issues（不新增 gate）。
+        # open_slots 来自 request（PlanRequest.open_slots），注入 plan 供校验器消费。
+        _open_slots = request.get("open_slots") or []
+        if _open_slots:
+            plan["open_slots"] = _open_slots
+            from app.services.open_slot_validation import check_open_slot_issues
+
+            time_gate["issues"] = (time_gate.get("issues") or []) + check_open_slot_issues(plan, locale=locale)
+            time_gate["warning_count"] = len(time_gate.get("issues") or [])
+            time_gate["passed"] = not (time_gate.get("issues") or [])
+        # ── HotelSwitch：同日换酒店冲突检查（2026-11-22 hotel-switch-conflict）──
+        # 识别换宿日（同日 ≥2 酒店站）→ 顺序/距离/衔接三档 warning。
+        # 并入 time_gate issues（不新增 gate）：warnings 循环复用 message 键。
+        from app.services.hotel_switch_service import check_hotel_switch
+
+        time_gate["issues"] = (time_gate.get("issues") or []) + check_hotel_switch(plan, locale=locale)
+        time_gate["warning_count"] = len(time_gate.get("issues") or [])
+        time_gate["passed"] = not (time_gate.get("issues") or [])
         plan["time_gate"] = {
             **{k: v for k, v in time_gate.items() if k != "issues"},
             "issues": time_gate.get("issues") or [],
@@ -705,6 +724,35 @@ class FinalizePlanStep(PipelineStep):
             "passed": geo_gate.get("passed"),
             "warning_count": geo_gate.get("warning_count", 0),
             "issues": geo_gate.get("issues") or [],
+        })
+
+        # ── TripGap：结构缺口确定性审计（2026-11-22 trip-gap-audit）──
+        # 空白天 / 未覆盖的夜 / 缺返程 / 段间无衔接——与 GeoGate 同构：
+        # 只报告不阻断；数据不足（无 days）→ 沉默。
+        from app.services.trip_gap_service import check_plan_trip_gap
+
+        gap_gate = check_plan_trip_gap(plan, locale=locale)
+        plan["trip_gap"] = {
+            **{k: v for k, v in gap_gate.items() if k != "issues"},
+            "issues": gap_gate.get("issues") or [],
+            "basis": "rule_based",
+        }
+        for iss in gap_gate.get("issues") or []:
+            plan.setdefault("warnings", []).append(
+                t(locale, "plan.warning.tripgap", message=iss.get("issue") or "",
+                  extra=(t(locale, "plan.warning.tripgap.sugg", suggestion=iss.get("suggestion")) if iss.get("suggestion") else ""))
+            )
+        if gap_gate.get("issues"):
+            _append_trace({
+                "agent": "TripGap",
+                "action": "check_trip_gap",
+                "observation": t(locale, "plan.trace.tripgap.warn", n=gap_gate.get("warning_count", 0)),
+                "status": "warning",
+            })
+        A._fire_artifact("trip_gap", {
+            "passed": gap_gate.get("passed"),
+            "warning_count": gap_gate.get("warning_count", 0),
+            "issues": gap_gate.get("issues") or [],
         })
 
         # ── SolverGate：确定性求解（任务floattrip-borrow Story 4）──

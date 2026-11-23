@@ -1136,6 +1136,7 @@ export default {
       weather_gate: 'Weather aware',
       dynamic_facts: 'Date exceptions',
       geo_gate: 'Geo consistency',
+      trip_gap: 'Structural gaps',
     },
   },
   // ── City display names (submitted to backend as Chinese contract values, see zh→value maps) ──
