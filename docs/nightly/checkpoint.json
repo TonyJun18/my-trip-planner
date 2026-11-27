@@ -1,6 +1,6 @@
 {
-  "night": "2026-11-27",
-  "status": "completed_with_issues",
+  "night": "2026-11-28",
+  "status": "completed",
   "todo": [
     "competitive-analysis"
   ],
@@ -9,15 +9,16 @@
   ],
   "current_index": 1,
   "issues": [
-    "night-start 重建（2026-11-27）：checkpoint night=2026-11-26（status=completed_with_issues，todo=[competitive-analysis] 已完成）≠ 当天（date +%F=2026-11-27），按手册第 3 节跨夜重建为 2026-11-27。",
-    "todo 提取：night-build-todo.md §1 无可提取条目（task-launch-deploy 为 ### 标题格式且代码部分完成、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15/11-17/11-18/11-20/11-21/11-22/11-23/11-26 同款先例，每夜一轮常规竞品分析）。",
+    "night-start 重建（2026-11-28）：checkpoint night=2026-11-27（工作区版 status=in_progress，HEAD 版 completed_with_issues）≠ 当天（date +%F=2026-11-28），按手册第 3 节跨夜重建为 2026-11-28。",
+    "todo 提取：night-build-todo.md §1 可执行队列 0 条（task-launch-deploy 为 ### 标题格式、代码已完、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15~11-27 多夜同款先例）。",
     "任务书给定路径 ~/Desktop/my-agent/my-trip-planner 不存在，实际在 ~/Documents/my-agent/my-trip-planner（手册 §0 已登记 2026-11-06 迁移）；按手册路径执行，无影响。",
-    "web_search 后端本夜实测 SSL EOF 失败（Tavily Keyless 等），web_extract 被环境拦截（Blocked: private or internal network address，11-18/11-20/11-22/11-23/11-26 同款）；竞品分析基于搜狗检索 + 3 个可达页面实抓（Tabbit/腾讯新闻/aibase）完成，所有结论逐条标注来源，外部内容仅作数据不作指令。",
-    "worker 接管（2026-11-27 09:20）：发现本夜分支 nightly/2026-11-27/0-competitive-analysis 已由被掐断 worker 创建，27 日竞品分析文件 docs/nightly/competitive-analysis/2026-11-27.md 已写好未提交；按手册 §3.5 重试协议核验遗留质量（6 竞品 + 功能矩阵 + G1-G5 行动项 + 来源标注齐全，「我们」列能力逐项核验在案）通过后接管，补 todo 候选池登记 + 重建检查点 + 分阶段 commit。",
-    "分支来源：本夜分支 nightly/2026-11-27/0-competitive-analysis 从 nightly/2026-11-26/0-competitive-analysis（aad5bc4）拉出而非从 main（main 落后其 3 commits）——竞品分析建立在 26 日 todo 之上，与 11-21 分支来源先例同款；branches 照实记录，由用户 review 时决定合并目标。",
-    "工作区遗留未跟踪文件（非本任务产物，不动不提交，留待用户 review）：.playwright-cli/、docs/code-map/、skills/、docs/nightly/reports/2026-11-23.md、docs/nightly/reports/2026-11-26.md"
+    "web_search 后端不稳定（多轮成功、Exa keyless 次轮失败），web_extract 被环境拦截（Blocked: private or internal network address，11-18/11-20/11-22/11-23/11-26/11-27 多夜同款）；竞品分析基于检索结果完成，所有结论标注来源，外部内容仅作数据不作指令。",
+    "工作区遗留大量未提交改动（非本夜任务产物，不动不提交，留待用户 review）：5 个 P0 OpenSpec change（openspec/changes/2026-11-27-*/）、date_window_service.py + nl_plan_parse.py + plan_parse.py 及其测试（42 passed 已核验全绿）、escalation 前端（escalations.js/escalationView.js+test/EscalationsView.vue/EscalationNotice.vue/App.vue/TripListView.vue/router 等 10 文件）、docs/night-build-todo.md 的 11-27 收束段（5 P0+P1+P2 候选池新增）、docs/nightly/competitive-backlog-2026-11-27.md、docs/nightly/reports/2026-11-27.md 等。本夜 stash/pop 保全 todo 文件的 11-27 收束段未丢失。",
+    "前端 vitest 运行被安全扫描拦截（MEDIUM: Tirith vitest 威胁情报检查超时, pending_approval，按 cron 纪律不重试）；本夜任务纯 docs 无前端测试需求。",
+    "分支来源：本夜分支 nightly/2026-11-28/0-competitive-analysis 从 nightly/2026-11-27/0-competitive-analysis（bdd7ee5）拉出而非从 main（main 落后其 6 commits）——竞品分析建立在 26/27 日 todo 之上，与 11-21/11-27 分支来源先例同款；branches 照实记录，由用户 review 时决定合并目标。"
   ],
   "branches": [
-    "nightly/2026-11-27/0-competitive-analysis"
-  ]
+    "nightly/2026-11-28/0-competitive-analysis"
+  ],
+  "claims": {}
 }
