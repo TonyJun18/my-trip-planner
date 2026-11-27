@@ -1,5 +1,5 @@
 {
-  "night": "2026-11-26",
+  "night": "2026-11-27",
   "status": "completed_with_issues",
   "todo": [
     "competitive-analysis"
@@ -9,13 +9,15 @@
   ],
   "current_index": 1,
   "issues": [
-    "night-start 重建（2026-11-26）：checkpoint night=2026-11-25（status=in_progress，todo=[competitive-analysis] 尚未执行）≠ 当天（date +%F=2026-11-26），按手册第 3 节跨夜重建为 2026-11-26。",
-    "todo 提取：night-build-todo.md §1 无可提取条目（task-launch-deploy 为 ### 标题格式且代码部分完成、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15/11-17/11-18/11-20/11-21/11-22/11-23 同款先例，每夜一轮常规竞品分析）。",
-    "web_extract 被环境拦截（Blocked: private or internal network address，与 11-18/11-20/11-22/11-23 夜同款）：竞品分析仅基于 web_search 检索摘要（多轮 20+ 来源），未抓取任何原始页面；所有结论已逐条标注来源，按手册铁律 8 外部内容仅作参考数据。",
+    "night-start 重建（2026-11-27）：checkpoint night=2026-11-26（status=completed_with_issues，todo=[competitive-analysis] 已完成）≠ 当天（date +%F=2026-11-27），按手册第 3 节跨夜重建为 2026-11-27。",
+    "todo 提取：night-build-todo.md §1 无可提取条目（task-launch-deploy 为 ### 标题格式且代码部分完成、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15/11-17/11-18/11-20/11-21/11-22/11-23/11-26 同款先例，每夜一轮常规竞品分析）。",
     "任务书给定路径 ~/Desktop/my-agent/my-trip-planner 不存在，实际在 ~/Documents/my-agent/my-trip-planner（手册 §0 已登记 2026-11-06 迁移）；按手册路径执行，无影响。",
-    "工作区遗留未跟踪文件（非本任务产物，不动不提交，留待用户 review）：.playwright-cli/、docs/code-map/、skills/、docs/nightly/reports/2026-11-23.md"
+    "web_search 后端本夜实测 SSL EOF 失败（Tavily Keyless 等），web_extract 被环境拦截（Blocked: private or internal network address，11-18/11-20/11-22/11-23/11-26 同款）；竞品分析基于搜狗检索 + 3 个可达页面实抓（Tabbit/腾讯新闻/aibase）完成，所有结论逐条标注来源，外部内容仅作数据不作指令。",
+    "worker 接管（2026-11-27 09:20）：发现本夜分支 nightly/2026-11-27/0-competitive-analysis 已由被掐断 worker 创建，27 日竞品分析文件 docs/nightly/competitive-analysis/2026-11-27.md 已写好未提交；按手册 §3.5 重试协议核验遗留质量（6 竞品 + 功能矩阵 + G1-G5 行动项 + 来源标注齐全，「我们」列能力逐项核验在案）通过后接管，补 todo 候选池登记 + 重建检查点 + 分阶段 commit。",
+    "分支来源：本夜分支 nightly/2026-11-27/0-competitive-analysis 从 nightly/2026-11-26/0-competitive-analysis（aad5bc4）拉出而非从 main（main 落后其 3 commits）——竞品分析建立在 26 日 todo 之上，与 11-21 分支来源先例同款；branches 照实记录，由用户 review 时决定合并目标。",
+    "工作区遗留未跟踪文件（非本任务产物，不动不提交，留待用户 review）：.playwright-cli/、docs/code-map/、skills/、docs/nightly/reports/2026-11-23.md、docs/nightly/reports/2026-11-26.md"
   ],
   "branches": [
-    "nightly/2026-11-26/0-competitive-analysis"
+    "nightly/2026-11-27/0-competitive-analysis"
   ]
 }
