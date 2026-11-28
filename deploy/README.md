@@ -106,8 +106,11 @@ cp .env.prod.example .env.prod            # 按注释逐项填：IMAGE_REGISTRY/
 scp docker-compose.prod.yml .env.prod deploy/deploy.sh root@<ECS_IP>:/opt/my-trip-planner/
 ssh root@<ECS_IP> 'cd /opt/my-trip-planner && mv .env.prod .env && chmod 600 .env && chmod +x deploy.sh && ls -l'
 
-# ── 6. ECS：登录 ACR（一次性；固定密码不过期，重装/换机才需重做）
-ssh root@<ECS_IP> 'echo "<ACR_PASSWORD>" | docker login <ACR_REGISTRY> -u <ACR_USERNAME> --password-stdin'
+# ── 6. ECS：ACR 登录（**已自动化，无需手工执行**）
+#    CD workflow 的 SSH 段会用 GitHub Secrets 里的 ACR_REGISTRY/ACR_USERNAME/ACR_PASSWORD
+#    在远端自动 `docker login --password-stdin`，凭证落到 /root/.docker/config.json。
+#    只有想在**不跑 CD** 的情况下手工拉镜像时，才需要手动登一次：
+# ssh root@<ECS_IP> 'echo "<ACR_PASSWORD>" | docker login <ACR_REGISTRY> -u <ACR_USERNAME> --password-stdin'
 
 # ── 7. 首次发布（两种任选其一）
 #    (a) 本地先推一次镜像：GitHub → Actions → CD · Deploy → Run workflow（推荐，走完整链路）
@@ -337,7 +340,7 @@ docker compose -f docker-compose.prod.yml exec -T db dropdb -U postgres "$DB"
 
 | Secret | 从哪拿 | 说明 |
 |---|---|---|
-| `ACR_REGISTRY` | ACR 控制台 → 实例详情 → 访问凭证页顶部的地址 | 建议填同地域 **VPC 内网地址**（CI 跑在 GitHub 境外，用公网地址也行；填哪个都要与 ECS 的 `.env` 一致） |
+| `ACR_REGISTRY` | ACR 控制台 → 命名空间/概览页给出的地址 | **跨地域部署（如 ECS 在北京、ACR 个人版在杭州）只能用公网地址**，走公网计流量；只有 ACR 与 ECS 同地域时才填 `-vpc.` 内网地址。本仓生产实例用的是 `registry.cn-hangzhou.aliyuncs.com`（个人版标准入口，已验证可解析） |
 | `ACR_NAMESPACE` | ACR 控制台 → 命名空间 | 与 `.env` 的 `IMAGE_NAMESPACE` 必须一致 |
 | `ACR_USERNAME` | ACR 控制台 → 访问凭证 → 设置固定密码 | 不是阿里云账号密码 |
 | `ACR_PASSWORD` | 同上 | 「固定密码」，不过期 |
