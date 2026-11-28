@@ -63,6 +63,16 @@ class Trip(Base):
     """是否发布到公开灵感画廊（运营/owner 主动标记；默认 False 不公开）。"""
     gallery_blurb: Mapped[str | None] = mapped_column(String(200), nullable=True)
     """画廊一句话卖点（如「西湖环湖骑行 + 灵隐寺半日」）；发布时填写。"""
+    # ── 按行程模块开关（trip-feature-toggle）────────────────────
+    settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    """按行程的模块开关（可空 JSON，白名单四键 `expenses/bookings/collab/story`）。
+
+    - NULL 或缺键 = 全部默认开启 → 老行程零迁移回填、加新键也无需迁移；
+    - 语义是**行级用户偏好**，与 `services/feature_flags.py` 的全站 env kill switch
+      （`FEATURE_FLAGS_JSON`，运维回滚口）完全不同，两者不互相覆盖；
+    - 开关只影响展示与「是否允许签发新分享/编辑令牌」，不删数据、不吊销既有令牌、
+      不改排程/质检/导出（读写逻辑见 `services/trip_settings_service.py`）。
+    """
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -360,6 +370,9 @@ class TripBooking(Base):
     # 台账一级排序与倒计时键；不参与状态机判定（与凭证防线无关）。
     service_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
     service_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # 免费取消截止日（task-free-cancel-deadline-eval）：用户回填确认单时录入。
+    # 台账倒计时键 + 截止前提醒（basis=rule_based）；不参与状态机判定（与凭证防线无关）。
+    free_cancel_deadline: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
     amount: Mapped[float | None] = mapped_column(Float, nullable=True)
     currency: Mapped[str] = mapped_column(String(10), default="CNY", nullable=False)
     probe_plan: Mapped[dict | None] = mapped_column(JSON, nullable=True)

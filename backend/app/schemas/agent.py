@@ -25,6 +25,26 @@ class PlanQuestion(BaseModel):
     answer: str | None = Field(default=None, max_length=500, description="用户回答；未回答的问题会被忽略")
 
 
+class OpenSlot(BaseModel):
+    """开放时段占位（task-open-slot-eval / openspec 2026-11-22-open-slot）。
+
+    用户显式声明的留白时段：某天某段时间不排站点（结构化留白），
+    占用留白时段的站点产出 warning（basis=rule_based）。
+    """
+
+    start: str = Field(description="开始时间 HH:MM，如 '14:00'")
+    end: str = Field(description="结束时间 HH:MM，如 '16:00'")
+    day_offset: int = Field(default=0, ge=0, description="相对行程首日的天数偏移（0 起）")
+    flexibility: Literal["fixed", "flexible"] = Field(
+        default="fixed",
+        description="fixed=重叠即 warning；flexible=站点靠留白边缘 ±30min 不误报",
+    )
+    preferred_tags: list[str] | None = Field(
+        default=None, max_length=3,
+        description="可选偏好类别（如 ['咖啡馆', '购物']，≤3 个）；仅作生成提示，不强制",
+    )
+
+
 class PlanRequest(BaseModel):
     destination: str = Field(min_length=1, max_length=200)
     departure: str | None = Field(default=None, max_length=200, description="出发地（可选）；提供后 TransportAgent 会查询大交通方案并约束首日到达/末日离开安排")
@@ -34,6 +54,13 @@ class PlanRequest(BaseModel):
     travelers: int = Field(default=1, ge=1)
     budget: float | None = Field(default=None, ge=0)
     preferences: list[str] = Field(default_factory=list, description="偏好，如 ['美食', '自然风光', '博物馆']")
+    # 结构化饮食偏好（task-dietary-filter-chips-eval）：chips key 形式
+    # （vegetarian/halal/no-seafood/no-pork/gluten-free），映射为餐饮检索关键词
+    # 并入口味偏好（与自由文本同权）；空/缺省 = 无特别偏好，零变化
+    dietary: list[str] | None = Field(
+        default=None, max_length=10,
+        description="结构化饮食偏好 key（vegetarian/halal/no-seafood/no-pork/gluten-free；none 不产生关键词）",
+    )
     questions: list[PlanQuestion] = Field(default_factory=list, max_length=10, description="主动提问 Q&A（人群/节奏/避峰/备选方案），答案并入规划上下文")
     # 行程节奏档（task-pacing-leisure 结构化排程约束，联动 TimeGate 过饱和校验）
     pace: Literal["compact", "balanced", "relaxed"] | None = Field(
@@ -44,6 +71,13 @@ class PlanRequest(BaseModel):
     cities: list[str] | None = Field(
         default=None, max_length=5,
         description="多城市目的地（按行程顺序，最多 5 个）；给定时启用多段排程 + 段间交通占位 + 衔接校验",
+    )
+    # 开放时段占位（task-open-slot-eval / openspec 2026-11-22-open-slot）：用户显式声明的留白时段
+    # （如「14:00-16:00 发呆/咖啡馆」）——排程不硬塞站点；占用留白时段的站点出 warning。
+    # day_offset 相对行程首日（0 起）；越界忽略（诚实沉默）。缺省空列表 = 既有行为零变化。
+    open_slots: list[OpenSlot] = Field(
+        default_factory=list, max_length=10,
+        description="开放时段占位（留白时段）：一天 (day_offset) 内 start-end 时段不排站点；flexibility=fixed 重叠即 warning，flexible ±30min 边缘豁免",
     )
     provider: Literal["auto", "openai", "deepseek", "ollama"] = "auto"
     # 输出语种（主链路语言改造：前端 i18n locale 显式传入；未传时由

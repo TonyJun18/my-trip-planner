@@ -14,13 +14,12 @@
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
-
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import get_current_user
 from app.core.database import get_session
+from app.core.timeutil import business_today
 from app.models import User
 from app.schemas import (
     BookingIn,
@@ -59,6 +58,7 @@ async def list_trip_bookings(
     for b in items:
         out = BookingOut.model_validate(b)
         out.days_until = booking_service.booking_days_until(b)
+        out.cancel_deadline_days = booking_service.booking_cancel_deadline_days(b)
         outs.append(out)
     return BookingListOut(
         items=outs,
@@ -170,7 +170,7 @@ async def get_booking_rhythm(
     """
     trip = await get_trip(db, trip_id, owner=user.id)
     bookings = await booking_service.list_bookings(db, trip_id, owner=user.id)
-    items = compute_booking_rhythm(trip, bookings, today=datetime.now(UTC).date())
+    items = compute_booking_rhythm(trip, bookings, today=business_today())
     out = [BookingRhythmItemOut(**i) for i in items]
     return BookingRhythmOut(items=out, total=len(out))
 

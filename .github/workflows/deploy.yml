@@ -1,0 +1,148 @@
+# ── CD · 构建镜像 → 推阿里云 ACR → SSH 到 ECS 部署（健康检查 + 自动回滚）──────
+#
+# 与 ci.yml 的分工：ci.yml 只跑测试/lint，**不做任何发布**；
+# 本工作流只做发布（构建 → 推镜像 → 远端部署），跑在 main 上。
+#
+# 首次使用前必须配齐仓库 Secrets（清单见 deploy/README.md「密钥清单」）：
+#   ACR_REGISTRY / ACR_NAMESPACE / ACR_USERNAME / ACR_PASSWORD
+#   DEPLOY_HOST / DEPLOY_USER / DEPLOY_SSH_KEY / DEPLOY_DIR（可选 DEPLOY_PORT）
+# 任何明文 IP / 密码 / 私钥都不允许出现在仓库里。
+name: CD · Deploy
+
+on:
+  push:
+    branches: [main]
+    # 纯文档改动不触发发布（省构建时间；也确实没有需要上线的变化）
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+# 生产部署绝不允许并发互踩；cancel-in-progress=false → 新提交排队而不是打断正在进行的发布
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # ACR 实例地址（如 registry.cn-hangzhou.aliyuncs.com）与命名空间
+  ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+  ACR_NAMESPACE: ${{ secrets.ACR_NAMESPACE }}
+
+jobs:
+  deploy:
+    name: 构建并部署到 ECS
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: 校验必要 Secrets
+        env:
+          ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+          ACR_NAMESPACE: ${{ secrets.ACR_NAMESPACE }}
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
+        run: |
+          missing=""
+          for key in ACR_REGISTRY ACR_NAMESPACE ACR_USERNAME ACR_PASSWORD \
+                     DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_DIR; do
+            if [ -z "${!key:-}" ]; then missing="$missing $key"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::缺少仓库 Secrets:$missing（配置清单见 deploy/README.md）"
+            exit 1
+          fi
+          echo "必要 Secrets 已配置"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 计算镜像 tag（提交 SHA 前 12 位）
+        id: meta
+        run: |
+          short="${GITHUB_SHA::12}"
+          echo "tag=${short}" >> "$GITHUB_OUTPUT"
+          echo "TAG=${short}" >> "$GITHUB_ENV"
+          echo "镜像 tag: ${short}"
+
+      - name: 登录阿里云 ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: 准备 Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 构建并推送后端镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/my-trip-planner-backend:${{ steps.meta.outputs.tag }}
+            ${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/my-trip-planner-backend:latest
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: 构建并推送前端镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/my-trip-planner-frontend:${{ steps.meta.outputs.tag }}
+            ${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/my-trip-planner-frontend:latest
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: SSH 到 ECS 执行部署
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || '22' }}
+          # 远端任意命令失败立即中断，并把退出码带回本 step（deploy.sh 回滚后 exit 1）
+          script_stop: true
+          command_timeout: 20m
+          # 变量经 envs 透传到远端 shell（不要拼进 script 字面量，避免注入与日志泄露）
+          envs: IMAGE_TAG,DEPLOY_DIR
+          script: |
+            set -euo pipefail
+            cd "$DEPLOY_DIR"
+            ./deploy.sh "$IMAGE_TAG"
+        env:
+          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
+          DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
+
+      - name: 部署摘要
+        if: always()
+        run: |
+          {
+            echo "### 部署结果：${{ job.status }}"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "|---|---|"
+            echo "| 提交 | \`${{ github.sha }}\` |"
+            echo "| 镜像 tag | \`${TAG:-<未生成>}\` |"
+            echo "| 后端镜像 | \`${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/my-trip-planner-backend:${TAG:-<未生成>}\` |"
+            echo "| 前端镜像 | \`${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/my-trip-planner-frontend:${TAG:-<未生成>}\` |"
+            echo "| 触发方式 | ${{ github.event_name }} |"
+            echo "| 健康检查 | 由 ECS 上的 deploy.sh 内置执行（20 × 3s，期望 HTTP 200 且 status=ok） |"
+            echo ""
+            if [ "${{ job.status }}" = "success" ]; then
+              echo "上线成功。冒烟：在有网络的机器上执行 \`curl -sI https://<你的域名>/api/v1/health\`。"
+            else
+              echo "上线未完成：**请立即查看 ECS 上 deploy.sh 输出**。若它打印了 \`ROLLBACK_RESULT rolled_back=yes\`，说明已自动回到上一个 tag。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

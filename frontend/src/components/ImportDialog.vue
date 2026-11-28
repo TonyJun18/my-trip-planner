@@ -7,6 +7,8 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import * as api from '@/api'
+import { listCaptureClips, parseCaptureClips } from '@/api/modules/capture'
+import { clipPreview, needsPasteHint, tagLabelKey } from '@/utils/captureBox'
 import { buildByoPrompt, parseByoDraft } from '@/utils/byoPrompt'
 
 const visible = defineModel({ type: Boolean, default: false })
@@ -42,6 +44,8 @@ const candidates = ref([]) // { _checked, name, stop_type, description, estimate
 const bookings = ref([])
 const flaggedLines = ref([])
 const linkResult = ref(null)
+// 批量去重丢弃数（task-confirmation-batch-import-eval）
+const droppedDedup = ref(0)
 
 const trips = ref([])
 const targetTripId = ref('')
@@ -68,6 +72,73 @@ const targetTripDays = computed(() => {
   const tr = trips.value.find((x) => x.id === targetTripId.value)
   return (tr?.days || []).slice().sort((a, b) => a.day_number - b.day_number)
 })
+
+// ── 从灵感收集箱导入（inspiration-capture §4.2）────────────────────
+// 收集箱条目 → `POST /capture/clips/parse`（**只读**：不写库、不建行程、不联网）→
+// 候选进下方既有勾选区，落库仍走 commit() 的 addStop 链路。
+// ⚠️ 返回的 `needs_paste` 是列表（`[{clip_id, url}]`）：纯链接条目解析不出地点，
+// 只给「需要贴正文」的诚实提示，绝不猜地点。
+const MAX_PARSE_CLIPS = 50
+const captureOpen = ref(false)
+const captureLoading = ref(false)
+const captureLoaded = ref(false)
+const captureClips = ref([])
+const captureChecked = ref({}) // { [clipId]: boolean }
+const captureParsing = ref(false)
+const captureNeedsPaste = ref([])
+const captureSkipped = ref([])
+const captureCheckedIds = computed(() =>
+  captureClips.value.filter((c) => captureChecked.value[c.id]).map((c) => c.id),
+)
+const captureNeedsPasteCount = computed(() => needsPasteHint(captureNeedsPaste.value).n)
+
+async function toggleCaptureBox() {
+  captureOpen.value = !captureOpen.value
+  if (captureOpen.value && !captureLoaded.value) await loadCaptureClips()
+}
+
+async function loadCaptureClips() {
+  captureLoading.value = true
+  try {
+    const data = await listCaptureClips({ limit: 200 })
+    captureClips.value = data.items || []
+    captureLoaded.value = true
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    captureLoading.value = false
+  }
+}
+
+async function parseCheckedClips() {
+  const ids = captureCheckedIds.value
+  if (!ids.length || captureParsing.value) {
+    ElMessage.warning(t('capture.importNeedPick'))
+    return
+  }
+  captureParsing.value = true
+  try {
+    // 后端 CaptureParseIn.max_length=50：超量显式提示，不静默截断
+    if (ids.length > MAX_PARSE_CLIPS) {
+      ElMessage.warning(t('capture.parseLimit', { n: MAX_PARSE_CLIPS }))
+    }
+    const res = await parseCaptureClips(ids.slice(0, MAX_PARSE_CLIPS))
+    captureNeedsPaste.value = res.needs_paste || []
+    captureSkipped.value = res.skipped || []
+    // 候选形状与 note/social 导入同构（name/stop_type/description/estimated_*），
+    // 因此直接进既有勾选区；要不要并入某天由用户点「并入行程」决定。
+    applyResult({ candidates: res.candidates || [], bookings: [], flagged_lines: [] })
+    if ((res.candidates || []).length) {
+      ElMessage.success(t('capture.importParsed', { n: res.candidates.length }))
+    } else {
+      ElMessage.info(t('capture.importNoCandidate'))
+    }
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    captureParsing.value = false
+  }
+}
 
 // 小红书「抄作业」引导：平台反爬拿不到正文（link_import 的 _DEEP_EXTRACT_PLATFORMS 不含 xiaohongshu），
 // 与其让用户以为解析成功，不如直接把「粘贴正文」这条路指出来（零凭证，不破反爬）。
@@ -121,6 +192,13 @@ function reset() {
   linkResult.value = null
   targetTripId.value = ''
   targetDayId.value = ''
+  // 收集箱区：每次打开对话框重新拉取（收集箱可能在别的页面变过）
+  captureOpen.value = false
+  captureLoaded.value = false
+  captureClips.value = []
+  captureChecked.value = {}
+  captureNeedsPaste.value = []
+  captureSkipped.value = []
 }
 
 async function loadTrips() {
@@ -226,7 +304,8 @@ async function parse() {
     if (tab.value === 'link') {
       res = await api.importLink({ url: linkInput.value.trim() })
     } else if (tab.value === 'email') {
-      res = await api.importEmail({ text: textInput.value })
+      // 批量：一次粘贴多封（后端自动分段+去重）；单条路径零变化
+      res = await api.importEmail({ text: textInput.value, batch: true })
     } else if (tab.value === 'social') {
       res = await api.importSocial({ text: textInput.value })
     } else if (tab.value === 'byo') {
@@ -265,6 +344,7 @@ async function copyByoPrompt() {
 function applyResult(res) {
   candidates.value = (res.candidates || []).map((c) => ({ ...c, _checked: true }))
   bookings.value = (res.bookings || []).map((b) => ({ ...b, _checked: true }))
+  droppedDedup.value = res.dropped_lines || 0
   flaggedLines.value = res.flagged_lines || []
   linkResult.value = res.extracted !== undefined ? res : null
   // 保留已选目标（详情页预选当前行程）；仅未选时默认第一条
@@ -390,6 +470,56 @@ async function commit() {
       <el-tab-pane :label="t('importDialog.tabByo')" name="byo" />
     </el-tabs>
 
+    <!-- 从灵感收集箱导入（内容级收集：链接 / 文本片段先囤着，规划时一次性解析） -->
+    <div class="capture-import">
+      <div class="capture-import-head">
+        <el-button size="small" plain @click="toggleCaptureBox">
+          <el-icon style="margin-right: 4px"><Star /></el-icon>{{ t('capture.importAction') }}
+        </el-button>
+        <span class="capture-import-title">{{ t('capture.importTitle') }}</span>
+      </div>
+      <div v-if="captureOpen" class="capture-import-body">
+        <p class="hint">{{ t('capture.importPickHint') }}</p>
+        <div v-if="captureLoading" class="hint">{{ t('common.loading') }}</div>
+        <div v-else-if="!captureClips.length" class="hint">{{ t('capture.boxEmpty') }}</div>
+        <template v-else>
+          <div class="capture-pick-list">
+            <div v-for="c in captureClips" :key="c.id" class="capture-pick-row">
+              <el-checkbox v-model="captureChecked[c.id]" />
+              <div class="capture-pick-main">
+                <div class="capture-pick-head">
+                  <span v-if="c.title" class="capture-pick-title">{{ c.title }}</span>
+                  <em v-for="tag in c.tags" :key="tag" class="capture-pick-tag">{{ t(tagLabelKey(tag)) }}</em>
+                </div>
+                <div class="capture-pick-preview">{{ clipPreview(c, 80) }}</div>
+              </div>
+            </div>
+          </div>
+          <div class="capture-import-actions">
+            <el-button
+              size="small"
+              type="primary"
+              :loading="captureParsing"
+              :disabled="!captureCheckedIds.length"
+              @click="parseCheckedClips"
+            >
+              {{ t('capture.importParse') }}（{{ captureCheckedIds.length }}）
+            </el-button>
+          </div>
+        </template>
+        <!-- 纯链接条目：不猜地点，只诚实提示需要贴正文 -->
+        <el-alert
+          v-if="captureNeedsPasteCount"
+          type="warning"
+          :closable="false"
+          class="capture-needs-paste"
+          :title="t('capture.needsPasteHint', { n: captureNeedsPasteCount })"
+          :description="t('capture.needsPasteTitle')"
+        />
+        <p v-if="captureSkipped.length" class="hint">{{ t('capture.skippedHint', { n: captureSkipped.length }) }}</p>
+      </div>
+    </div>
+
     <!-- BYO-AI 草稿（task-byo-ai-import-kit）：三步引导 + 可复制 prompt + 粘贴框 -->
     <div v-if="tab === 'byo'" class="input-area">
       <ol class="byo-steps">
@@ -472,11 +602,14 @@ async function commit() {
       <div v-for="(b, i) in bookings" :key="i" class="booking-row">
         <el-checkbox v-model="b._checked" />
         <el-tag size="small" :type="bookingTagType(b.kind)">{{ t('importDialog.bookingKind' + (b.kind[0].toUpperCase() + b.kind.slice(1))) }}</el-tag>
+        <!-- 批量来源段标注（task-confirmation-batch-import-eval：多封合并） -->
+        <el-tag v-if="b.source_segment && bookings.length > 1" size="small" type="info" effect="plain">#{{ b.source_segment }}</el-tag>
         <span class="booking-name">{{ b.name || '-' }}</span>
         <span v-if="b.code" class="booking-code">{{ b.code }}</span>
         <span v-if="b.datetime" class="booking-date">{{ b.datetime }}</span>
         <span v-if="b.amount != null" class="booking-amount">{{ b.currency }} {{ b.amount }}</span>
       </div>
+      <p v-if="droppedDedup > 0" class="dedup-hint">{{ t('importDialog.batchDedupHint', { n: droppedDedup }) }}</p>
       <p class="hint">{{ t('importDialog.bookingMergeHint') }}</p>
       <div class="booking-merge-row">
         <el-select v-model="targetTripId" filterable :placeholder="t('importDialog.selectTrip')" size="small" style="min-width: 220px">
@@ -576,6 +709,33 @@ async function commit() {
 
 <style scoped>
 .import-tabs { margin-bottom: 14px; }
+/* 从灵感收集箱导入（内容级收集 → 候选） */
+.capture-import { margin-bottom: 12px; }
+.capture-import-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.capture-import-title { font-size: 12px; color: var(--muted); }
+.capture-import-body {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--surface-2, #fafafa);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.capture-pick-list { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
+.capture-pick-row { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
+.capture-pick-main { min-width: 0; flex: 1; }
+.capture-pick-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.capture-pick-title { font-size: 13px; font-weight: 600; }
+.capture-pick-tag {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.capture-pick-preview { font-size: 12px; color: var(--ink-2); margin-top: 2px; word-break: break-word; }
+.capture-import-actions { margin-top: 10px; }
+.capture-needs-paste { margin-top: 10px; }
 .input-area { margin-bottom: 12px; }
 .hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
 .file-name { font-size: 12px; color: var(--brand); margin: 4px 0 0; }

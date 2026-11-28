@@ -4,6 +4,20 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import * as api from '@/api'
+import { trackFunnel, FUNNEL_EVENTS, consumeFunnelOnce } from '@/api/modules/analytics'
+import { parseDescription } from '@/api/modules/planParse'
+import { listDateWindows } from '@/api/modules/dateWindows'
+import {
+  mergePrefill,
+  missingHints,
+  recognizedChips,
+} from '@/utils/planParse'
+import {
+  seasonLabel,
+  confidenceLabel,
+  windowRangeText,
+  windowPatch,
+} from '@/utils/dateWindows'
 import { useAuthStore } from '@/stores/auth'
 import HotelRecommend from '@/components/HotelRecommend.vue'
 import QualityCard from '@/components/QualityCard.vue'
@@ -142,6 +156,7 @@ const form = reactive({
   travelers: 2,
   budget: 3000,
   preferences: ['food', 'nature'],
+  dietary: ['none'],
   trip_type: 'leisure',
   pace: 'balanced',
   provider: 'auto',
@@ -248,6 +263,43 @@ function togglePref(p) {
   else form.preferences.push(p.key)
 }
 
+// 饮食偏好：内部存稳定 key（语言切换不丢），none 与具体项互斥
+const dietaryKeys = ['vegetarian', 'halal', 'no-seafood', 'no-pork', 'gluten-free', 'none']
+const dietaryLabelKeyMap = {
+  vegetarian: 'dietaryVegetarian',
+  halal: 'dietaryHalal',
+  'no-seafood': 'dietaryNoSeafood',
+  'no-pork': 'dietaryNoPork',
+  'gluten-free': 'dietaryGlutenFree',
+  none: 'dietaryNone',
+}
+const dietaryEmoji = {
+  vegetarian: '🥬',
+  halal: '🕌',
+  'no-seafood': '🦐',
+  'no-pork': '🐖',
+  'gluten-free': '🌾',
+  none: '✅',
+}
+const dietaryOptions = computed(() => dietaryKeys.map((k) => ({
+  key: k,
+  label: t(`planWizard.${dietaryLabelKeyMap[k]}`),
+  emoji: dietaryEmoji[k],
+})))
+
+function toggleDietary(k) {
+  if (k === 'none') {
+    form.dietary = ['none']
+    return
+  }
+  const picked = form.dietary.filter((x) => x !== 'none')
+  const i = picked.indexOf(k)
+  if (i >= 0) picked.splice(i, 1)
+  else picked.push(k)
+  // 具体项全取消 → 恢复 none（不留空态）
+  form.dietary = picked.length ? picked : ['none']
+}
+
 // 仪表盘样预算滑块（label 走 i18n）
 const budgetPresets = [
   { labelKey: 'budgetEconomy', value: 1500 },
@@ -319,7 +371,176 @@ function applyInspiration(dest) {
   form.destination = dest.name
   form.budget = tierPresetMap[dest.budget_tier] || form.budget
   inspirationOpen.value = false
+  syncFormBaseline()
   ElMessage.success(t('planWizard.inspApplied', { dest: dest.name }))
+}
+
+// ── 一句话描述预填（nl-description-search：口语化需求 → 表单字段，规则识别） ──
+// 后端 POST /planner/parse-description（只读、登录必需）：recognized / missing 都是**字段名列表**，
+// 值只在 fields 里；日期不进识别范围（仍由用户确认，见下方「还没定日期」窗口）。
+// 口径：只预填、不提交；预填不覆盖用户手改（mergePrefill 比对基线 + userTouched 兜底）。
+const nlOpen = ref(false)
+const nlText = ref('')
+const nlParsing = ref(false)
+const nlResult = ref(null)
+const nlError = ref('')
+const nlAppliedCount = ref(0)
+// 天数在表单里没有独立输入（由日期区间决定）：识别到就先记下，
+// 用户选出发日期时自动算返程，避免悄悄改已有日期。
+const nlDays = ref(0)
+// 用户手改过的字段：一旦改动，之后的预填永不覆盖
+const userTouched = new Set()
+// 预填基线 = 「程序写入的值」（默认值 / 深链 / 灵感选点 / 上一次预填）；
+// 与基线不同即视为用户手改。程序写入后调 syncFormBaseline 刷新。
+const formBaseline = { ...form, preferences: [...form.preferences], dietary: [...form.dietary] }
+
+function syncFormBaseline() {
+  Object.assign(formBaseline, {
+    ...form,
+    preferences: [...form.preferences],
+    dietary: [...form.dietary],
+  })
+}
+
+function toggleNlParse() {
+  nlOpen.value = !nlOpen.value
+  if (nlOpen.value) nlError.value = ''
+}
+
+const nlChips = computed(() => (
+  nlResult.value
+    ? recognizedChips(nlResult.value.recognized || [], nlResult.value.fields || {}, t)
+    : []
+))
+const nlMissingHints = computed(() => (
+  nlResult.value ? missingHints(nlResult.value.missing || [], t) : []
+))
+const nlWarnings = computed(() => (
+  nlResult.value && Array.isArray(nlResult.value.warnings) ? nlResult.value.warnings : []
+))
+
+async function runNlParse() {
+  const text = (nlText.value || '').trim()
+  if (!text || nlParsing.value) return
+  if (!auth.isLoggedIn) {
+    nlError.value = t('nlParse.loginRequired')
+    return
+  }
+  nlParsing.value = true
+  nlError.value = ''
+  try {
+    const data = await parseDescription(text)
+    nlResult.value = data
+    const { patch, skipped } = mergePrefill(form, data.fields || {}, formBaseline)
+    // 被基线判定为用户手改的字段：记进 userTouched，后续预填一律跳过
+    for (const key of skipped) userTouched.add(key)
+    const days = patch.days
+    delete patch.days
+    if (Number.isFinite(days) && days > 0) nlDays.value = days
+
+    let applied = 0
+    for (const [key, value] of Object.entries(patch)) {
+      if (userTouched.has(key)) continue
+      if (key === 'interests') {
+        const picked = value.filter((k) => preferenceKeys.includes(k))
+        if (picked.length) {
+          form.preferences = picked
+          applied += 1
+        }
+        continue
+      }
+      form[key] = value
+      applied += 1
+    }
+    if (nlDays.value) applied += 1
+    nlAppliedCount.value = applied
+    if (!applied) nlError.value = t('nlParse.notRecognized')
+    syncFormBaseline()
+  } catch {
+    nlResult.value = null
+    nlAppliedCount.value = 0
+    // 静默降级：折叠框内提示，不弹全局错误、不影响手填
+    nlError.value = t('nlParse.failed')
+  } finally {
+    nlParsing.value = false
+  }
+}
+
+// ── 弹性日期窗口（flexible-date：还没定日期 → 建议窗口 → 一键预填双日期） ──
+// 后端 GET /planner/date-windows（只读、登录必需）：items[].start/end 是 ISO 日期（无展示语义，
+// 跨年展示由 windowRangeText 补年份）；month_hint 落在过去 → 后端返回空列表 → 显示降级文案。
+const dwOpen = ref(false)
+const dwLoading = ref(false)
+const dwItems = ref([])
+// '' | 'needDest' | 'login' | 'empty' | 'failed'
+const dwState = ref('')
+
+const dwDegradeText = computed(() => {
+  if (dwState.value === 'needDest') return t('dateWindow.needDest')
+  if (dwState.value === 'login') return t('nlParse.loginRequired')
+  if (dwState.value === 'failed') return t('dateWindow.failed')
+  return t('dateWindow.empty')
+})
+
+// 用表单里已填的日期区间作为天数提示（1–14 之外交给后端按目的地兜底）
+function formDurationDays() {
+  const start = Date.parse(form.start_date)
+  const end = Date.parse(form.end_date)
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return undefined
+  const days = Math.round((end - start) / 86400000) + 1
+  return days >= 1 && days <= 14 ? days : undefined
+}
+
+async function loadDateWindows() {
+  const destination = (form.destination || '').trim()
+  dwItems.value = []
+  dwState.value = ''
+  if (!destination) {
+    dwState.value = 'needDest'
+    return
+  }
+  if (!auth.isLoggedIn) {
+    dwState.value = 'login'
+    return
+  }
+  dwLoading.value = true
+  try {
+    const data = await listDateWindows({ destination, durationDays: formDurationDays(), limit: 3 })
+    dwItems.value = Array.isArray(data?.items) ? data.items : []
+    if (!dwItems.value.length) dwState.value = 'empty'
+  } catch {
+    dwItems.value = []
+    dwState.value = 'failed'
+  } finally {
+    dwLoading.value = false
+  }
+}
+
+function toggleDateWindows() {
+  dwOpen.value = !dwOpen.value
+  if (dwOpen.value) loadDateWindows()
+}
+
+// 一键预填：只写 start_date / end_date，不提交、不动日期必填校验
+function applyDateWindow(item) {
+  const patch = windowPatch(item)
+  if (!patch) return
+  form.start_date = patch.start_date
+  form.end_date = patch.end_date
+  syncFormBaseline()
+  dwOpen.value = false
+}
+
+// 一句话识别到的天数 → 选出发日期时算返程（只改 end_date，不动 start_date）
+function syncEndDateFromDays(value) {
+  if (!nlDays.value || !value) return
+  const start = new Date(`${String(value).slice(0, 10)}T00:00:00`)
+  if (Number.isNaN(start.getTime())) return
+  start.setDate(start.getDate() + nlDays.value - 1)
+  const y = start.getFullYear()
+  const m = String(start.getMonth() + 1).padStart(2, '0')
+  const d = String(start.getDate()).padStart(2, '0')
+  form.end_date = `${y}-${m}-${d}`
 }
 
 async function submit() {
@@ -341,12 +562,15 @@ async function submit() {
       // 偏好传稳定 key（i18n 方案 A：后端 preference_keys_to_keywords 按 key 解析，
       // 不再依赖当前语言 label，语言切换不破坏提交契约）
       preferences: form.preferences,
+      // 饮食偏好：内部 key → 过滤 none 后提交（none 不产生关键词）
+      dietary: form.dietary.filter((k) => k !== 'none'),
       questions: answeredQuestions(),
       // 显式传当前界面语言（i18n 方案 A：后端按此生成对应语种行程文案；
       // 不传时由 Accept-Language 兜底）
       language: String(locale.value || '').replace('_', '-'),
     }
     const task = await api.planTrip(payload)
+    trackFunnel(FUNNEL_EVENTS.planSubmitted, { payload: { task_id: task.task_id } })
     bumpQuotaAfterSubmit()
     startRealtime(task.task_id)
     // 兜底：无论 WS 是否可用，都启动轮询（WS 存活时轮询幂等、开销小）
@@ -400,6 +624,13 @@ function onTaskStatus(task) {
 
 function finishSuccess(task) {
   submitting.value = false
+  // WS 与轮询都可能触发 finishSuccess：同一任务只计一次完成
+  if (consumeFunnelOnce(`plan_completed:${task.task_id || ''}`)) {
+    trackFunnel(FUNNEL_EVENTS.planCompleted, {
+      trip_id: task.trip_id || undefined,
+      payload: { task_id: task.task_id },
+    })
+  }
   result.value = { ...task, trace: task.trace || [] }
   if (!liveState.value && task.events?.length) {
     // 轮询路径（WS 未通）：用服务端持久化 events 重建阶段视图
@@ -463,6 +694,8 @@ function applyDeepLinkPrefill() {
     const v = Number(budgetRaw)
     if (v > 0 && v <= 1000000) form.budget = v
   }
+  // 深链预填属「程序写入」：同步基线，避免一句话预填把它当用户手改而跳过
+  syncFormBaseline()
 }
 
 onBeforeUnmount(() => {
@@ -653,6 +886,54 @@ function goDetail() {
             </div>
           </div>
 
+          <!-- 一句话描述预填（nl-description-search：口语化需求 → 表单字段，用户确认后提交） -->
+          <div class="field">
+            <div class="insp-entry">
+              <button type="button" class="insp-toggle" @click="toggleNlParse">
+                <el-icon style="margin-right: 6px"><ChatDotRound /></el-icon>{{ $t('nlParse.title') }}
+                <el-icon class="insp-arrow" :class="{ open: nlOpen }"><ArrowDown /></el-icon>
+              </button>
+
+              <div v-if="nlOpen" class="insp-panel">
+                <div class="nl-intro">{{ $t('nlParse.subtitle') }}</div>
+                <el-input
+                  v-model="nlText"
+                  type="textarea"
+                  :rows="2"
+                  maxlength="1000"
+                  show-word-limit
+                  :placeholder="$t('nlParse.placeholder')"
+                />
+                <div class="nl-row">
+                  <el-button type="primary" :loading="nlParsing" @click="runNlParse">
+                    {{ nlParsing ? $t('nlParse.parsing') : $t('nlParse.action') }}
+                  </el-button>
+                  <span class="nl-basis">{{ $t('nlParse.basis') }}</span>
+                </div>
+
+                <div v-if="nlError" class="insp-empty">{{ nlError }}</div>
+
+                <template v-else-if="nlResult">
+                  <div v-if="nlChips.length" class="nl-block">
+                    <span class="nl-label">{{ $t('nlParse.recognizedTitle') }}</span>
+                    <span class="nl-chips">
+                      <span v-for="(chip, i) in nlChips" :key="i" class="nl-chip">{{ chip }}</span>
+                    </span>
+                  </div>
+                  <div v-if="nlMissingHints.length" class="nl-hint">
+                    {{ $t('nlParse.missingTitle') }}{{ nlMissingHints.join(' / ') }}
+                  </div>
+                  <div v-if="nlWarnings.length" class="nl-warn">
+                    {{ $t('nlParse.warningsTitle') }}{{ nlWarnings.join('；') }}
+                  </div>
+                  <div v-if="nlAppliedCount" class="nl-hint">
+                    {{ $t('nlParse.applied', { n: nlAppliedCount }) }}
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+
           <!-- 出发地（可选）：提供后 AI 会查询大交通方案 -->
           <div class="field">
             <label class="field-label">{{ $t('planWizard.departureLabel') }} <span class="opt">{{ $t('planWizard.optional') }}</span></label>
@@ -696,19 +977,50 @@ function goDetail() {
             </div>
           </div>
 
-          <!-- 日期 -->
+          <!-- 日期（+ 弹性日期窗口：还没定日期 → 建议窗口 → 一键预填，仍走必填校验） -->
           <div class="field">
-            <label class="field-label">{{ $t('planWizard.dateLabel') }}</label>
+            <div class="dw-head">
+              <label class="field-label">{{ $t('planWizard.dateLabel') }}</label>
+              <button type="button" class="dw-toggle" @click="toggleDateWindows">
+                <el-icon style="margin-right: 4px"><Calendar /></el-icon>{{ $t('dateWindow.title') }}
+              </button>
+            </div>
             <div class="date-row">
               <el-date-picker
                 v-model="form.start_date" type="date" value-format="YYYY-MM-DD"
                 :placeholder="$t('planWizard.dateDepart')" style="flex:1" size="large"
+                @change="syncEndDateFromDays"
               />
               <span class="date-sep">→</span>
               <el-date-picker
                 v-model="form.end_date" type="date" value-format="YYYY-MM-DD"
                 :placeholder="$t('planWizard.dateReturn')" style="flex:1" size="large"
               />
+            </div>
+
+            <div v-if="dwOpen" class="insp-panel dw-panel">
+              <div class="dw-note-row">
+                <span class="nl-intro">{{ $t('dateWindow.intro') }}</span>
+                <button type="button" class="dw-close" @click="dwOpen = false">{{ $t('dateWindow.close') }}</button>
+              </div>
+              <div v-if="dwLoading" class="insp-loading">
+                <el-icon class="is-loading"><Loading /></el-icon> {{ $t('dateWindow.loading') }}
+              </div>
+              <div v-else-if="!dwItems.length" class="insp-empty">{{ dwDegradeText }}</div>
+              <div v-else class="insp-cards">
+                <button v-for="w in dwItems" :key="w.start" type="button" class="insp-card" @click="applyDateWindow(w)">
+                  <div class="insp-card-main">
+                    <div class="dw-range">{{ windowRangeText(w, t) }}</div>
+                    <div class="insp-card-reason">{{ w.reason }}</div>
+                    <div class="insp-card-meta">
+                      <span class="insp-tag">{{ seasonLabel(w.season, t) }}</span>
+                      <span class="insp-tag">{{ confidenceLabel(w.confidence, t) }}</span>
+                      <span class="insp-basis">{{ $t('dateWindow.basis') }}</span>
+                    </div>
+                  </div>
+                  <span class="insp-apply">{{ $t('dateWindow.useThis') }} <el-icon><Right /></el-icon></span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -752,6 +1064,21 @@ function goDetail() {
                 {{ p.label }}
               </button>
             </div>
+          </div>
+
+          <!-- 饮食偏好（结构化 chips：none 默认，与具体项互斥） -->
+          <div class="field">
+            <label class="field-label">{{ $t('planWizard.dietaryGroupTitle') }}</label>
+            <div class="pref-list">
+              <button v-for="d in dietaryOptions" :key="d.key"
+                      type="button" class="chip pref" :class="{ picked: form.dietary.includes(d.key) }"
+                      @click="toggleDietary(d.key)">
+                <span class="pref-emoji">{{ d.emoji }}</span>
+                <span class="pref-check" v-if="form.dietary.includes(d.key)">✓</span>
+                {{ d.label }}
+              </button>
+            </div>
+            <div class="tt-tip">{{ $t('planWizard.dietaryHint') }}</div>
           </div>
         </div>
 
@@ -1165,6 +1492,33 @@ function goDetail() {
   font-size: 12.5px; font-weight: 600; color: var(--brand); flex-shrink: 0;
 }
 .insp-apply .el-icon { font-size: 12px; }
+
+/* ── 一句话描述预填（nl-description-search）+ 弹性日期窗口（flexible-date） ── */
+.nl-intro { font-size: 12.5px; color: var(--faint); margin-bottom: 8px; line-height: 1.5; }
+.nl-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.nl-block { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.nl-label { font-size: 12.5px; color: var(--muted); }
+.nl-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.nl-chip {
+  font-size: 12.5px; font-weight: 600; color: var(--brand);
+  background: var(--brand-soft); border-radius: var(--radius-full); padding: 3px 10px;
+}
+.nl-hint { font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.nl-warn { font-size: 12px; color: #c2410c; background: #fff7ed; border-radius: var(--radius); padding: 5px 9px; margin-top: 8px; }
+.dw-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dw-toggle {
+  display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 600;
+  color: var(--brand); background: var(--brand-soft); border: 1px solid transparent;
+  border-radius: var(--radius-full); padding: 4px 12px; cursor: pointer; transition: all .18s;
+}
+.dw-toggle:hover { border-color: var(--brand); }
+.dw-panel { margin-top: 10px; }
+.dw-note-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.dw-close {
+  flex-shrink: 0; font-size: 12px; color: var(--muted); background: none; border: none;
+  cursor: pointer; padding: 0; text-decoration: underline;
+}
+.dw-range { font-size: 15px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
 @media (max-width: 640px) {
   .insp-cards { grid-template-columns: 1fr; }
   .insp-filter-label { width: 56px; font-size: 12px; }

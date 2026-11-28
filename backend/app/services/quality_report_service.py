@@ -21,13 +21,15 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-# 五类质检 gate 的顺序（面板展示次序）
+# 七类质检 gate 的顺序（面板展示次序）
 GATE_KEYS: tuple[str, ...] = (
     "quality",
     "time_gate",
     "repeat_gate",
     "weather_gate",
     "dynamic_facts",
+    "geo_gate",
+    "trip_gap",
 )
 
 

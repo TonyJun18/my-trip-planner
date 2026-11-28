@@ -11,6 +11,8 @@ import TripMap from '@/components/TripMap.vue'
 import JourneyTimeline from '@/components/JourneyTimeline.vue'
 import DayNavButton from '@/components/trip-detail/DayNavButton.vue'
 import QualityReportPanel from '@/components/QualityReportPanel.vue'
+// 按行程的模块开关（trip-feature-toggle §4）：消费端按开关隐藏协作交互区
+import { shareModuleVisible, sharePanelVisible } from '@/utils/tripSettings'
 
 const route = useRoute()
 const router = useRouter()
@@ -172,6 +174,17 @@ const typeEmoji = { attraction: '🏞️', food: '🍜', hotel: '🏨', transpor
 
 // ── 预算：公开分享接口（GET /trips/share/{token}）返回 budget_summary 汇总，无需本地重复计算 ──
 const budget = computed(() => trip.value?.budget_summary || null)
+
+// ── 按行程的模块开关（trip-feature-toggle §4 + share-settings-parity）──
+// 消费端与 owner 视角一致：`SharedTripOut` 自 2026-11-28 起继承 `TripOut.settings`
+// （只读派生四键，缺省全开）→ 同伴页与所有者读的是同一份开关。
+// `settings` 缺失（旧响应 / 离线缓存）一律视为全开：老分享链接零行为变化。
+// 已有链接照旧可读（spec「既有链接不失效」），开关变化不吊销令牌，只影响渲染。
+// 区块映射在 utils/tripSettings.js 的 SHARE_PANEL_KEYS（费用 → budget/cost，协作 → votes/comments）。
+const collabVisible = computed(() => shareModuleVisible(trip.value?.settings, 'collab'))
+const expenseVisible = computed(() => shareModuleVisible(trip.value?.settings, 'expenses'))
+const budgetVisible = computed(() => sharePanelVisible(trip.value?.settings, 'budget'))
+const costVisible = computed(() => sharePanelVisible(trip.value?.settings, 'cost'))
 
 const budgetPercent = computed(() => {
   if (!budget.value?.total_estimated || !trip.value?.budget) return null
@@ -693,7 +706,7 @@ function watchCollabFeed() {
               <span class="hero-pill"><el-icon><Location /></el-icon>{{ trip.destination }}</span>
               <span class="hero-pill"><el-icon><Calendar /></el-icon>{{ trip.start_date }} ~ {{ trip.end_date }}</span>
               <span class="hero-pill"><el-icon><User /></el-icon>{{ trip.travelers }} {{ $t('common.peopleUnit') }}</span>
-              <span class="hero-pill" v-if="trip.budget != null"><el-icon><Wallet /></el-icon>{{ $t('common.budget') }} ¥{{ trip.budget }}</span>
+              <span class="hero-pill" v-if="trip.budget != null && expenseVisible"><el-icon><Wallet /></el-icon>{{ $t('common.budget') }} ¥{{ trip.budget }}</span>
             </div>
           </div>
           <span class="status-badge" :class="(statusMap[trip.status] || statusMap.draft).type">
@@ -702,8 +715,8 @@ function watchCollabFeed() {
         </div>
       </div>
 
-      <!-- 地图 + 预算 -->
-      <div class="map-budget-row">
+      <!-- 地图 + 预算（费用模块关闭时只留地图，单列铺满） -->
+      <div class="map-budget-row" :class="{ 'single-column': !budgetVisible }">
         <div class="map-card">
           <div class="card-head">
             <span class="card-title">{{ $t('common.mapTitle') }}</span>
@@ -711,7 +724,7 @@ function watchCollabFeed() {
           </div>
           <TripMap :markers="markers" height="420px" :draggable="editMode" :offline="!isOnline() || offlineFallback" :on-move="onMapMove" />
         </div>
-        <div class="budget-card">
+        <div class="budget-card" v-if="budgetVisible">
           <div class="card-head"><span class="card-title">{{ $t('common.budgetTitle') }}</span></div>
           <template v-if="budget">
             <div class="budget-ring-wrap">
@@ -859,9 +872,9 @@ function watchCollabFeed() {
                 </el-tag>
               </div>
               <div class="stop-meta">
-                <span v-if="stop.estimated_cost != null"><el-icon><Wallet /></el-icon>¥{{ stop.estimated_cost }}</span>
+                <span v-if="stop.estimated_cost != null && costVisible"><el-icon><Wallet /></el-icon>¥{{ stop.estimated_cost }}</span>
                 <span v-if="stop.estimated_duration_minutes"><el-icon><Clock /></el-icon>{{ stop.estimated_duration_minutes }} {{ $t('common.minutes') }}</span>
-                <span v-if="!editMode" class="vote-group">
+                <span v-if="!editMode && collabVisible" class="vote-group">
                   <span v-if="votes[stop.id]?.consensus" class="consensus-badge" :title="$t('share.consensusTip')">✅ {{ $t('share.consensus') }}</span>
                   <button
                     class="vote-btn"
@@ -917,7 +930,10 @@ function watchCollabFeed() {
       </div>
 
       <!-- 分享页协作：评论区（免登录，凭分享链接） -->
-      <div class="comments-card">
+      <!-- trip-feature-toggle + share-settings-parity：collab 关闭 → 投票区与评论区一起隐藏
+           （owner 与同伴一致）。`SharedTripOut.settings` 为继承自 `TripOut` 的只读派生四键，
+           缺失（旧响应/缓存）时一律视为全开 —— 老链接零行为变化。 -->
+      <div v-if="collabVisible" class="comments-card">
         <div class="card-head">
           <span class="card-title">{{ $t('share.comments') }}</span>
           <span class="map-hint">{{ $t('share.commentsHint') }}</span>
@@ -1088,6 +1104,8 @@ function watchCollabFeed() {
 
 /* ── 地图 + 预算 ── */
 .map-budget-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 28px; }
+/* 费用模块关闭（settings.expenses=false）：不留空格子，地图整行铺满 */
+.map-budget-row.single-column { grid-template-columns: 1fr; }
 .map-card, .budget-card {
   background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg);
   padding: 18px; box-shadow: var(--shadow-card);

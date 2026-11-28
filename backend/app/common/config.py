@@ -77,6 +77,16 @@ class Settings(BaseSettings):
     # ── 数据库 ──────────────────────────────────────────────
     DATABASE_URL: str | None = None
 
+    AUTO_CREATE_ALL: bool = True
+    """启动时是否执行 ``Base.metadata.create_all``（开发便利，默认开）。
+
+    默认 ``True`` = 保持本地/CI「空库自动建表」的既有行为不变。
+    **生产必须为 ``False``**（``docker-compose.prod.yml`` 已固定写入 ``"false"``）：
+    alembic 是唯一的 schema 演进路径，create_all 与它并存会出现
+    「alembic 记录说已迁移、表结构又被模型改了一遍」的漂移。
+    关掉后启动只做一次 ``SELECT 1`` 连接校验（连不上即启动失败），不碰 schema。
+    """
+
     EMBEDDING_MODEL: str | None = None
 
     CHROMA_PATH: str | None = None

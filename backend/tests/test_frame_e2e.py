@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import text
+
+from app.core.timeutil import business_today
 
 pytestmark = pytest.mark.asyncio
 
@@ -97,8 +99,8 @@ async def test_frame_marketplace_end_to_end(client, auth_user, db_session):
     assert tpl["warm-film"]["locked"] is False
     assert tpl["cheerful-sticker"]["locked"] is True
 
-    # 5) 创建「行中」行程并打卡一个站点
-    today = date.today()
+    # 5) 创建「行中」行程并打卡一个站点（「今天」取业务口径，勿用裸 date.today()）
+    today = business_today()
     trip_resp = await client.post("/api/v1/trips", headers=headers, json={
         "title": "端到端验收", "destination": "杭州",
         "start_date": today.isoformat(),

@@ -159,12 +159,20 @@ class CollectAgentsStep(PipelineStep):
         # 偏好关键词（语言无关契约；与 agents.py _request_locale 同口径）
         locale = normalize_locale(ctx.request.get("language"))
         pref_keywords = preference_keys_to_keywords(locale, prefs)
+        # 饮食偏好（task-dietary-filter-chips-eval）：chips key → 关键词并入餐饮偏好
+        from app.i18n.prompts import merge_food_preferences
+
+        food_keywords = merge_food_preferences(
+            _food_hints(pref_keywords),
+            ctx.request.get("dietary") or [],
+            locale,
+        )
 
         tasks = {
             "attractions": attraction_agent(city, pref_keywords, request=ctx.request, provider=provider, max_iterations=max_iterations),
             "weather": weather_agent(city),
             "hotels": hotel_agent(city, _accommodation_hints(ctx.request), request=ctx.request, provider=provider, max_iterations=max_iterations),
-            "foods": food_agent(city, _food_hints(pref_keywords), request=ctx.request, provider=provider, max_iterations=max_iterations),
+            "foods": food_agent(city, food_keywords, request=ctx.request, provider=provider, max_iterations=max_iterations),
             "transport": transport_agent(ctx.request.get("departure"), city, date=ctx.request.get("start_date"), provider=provider, max_iterations=max_iterations),
             "discount": discount_agent(city),
             # 机票特价（确定性搜索+抽取；无出发地/失败只降级，不阻塞其余六路）
@@ -225,6 +233,7 @@ class PlanAssembleStep(PipelineStep):
         from app.agent import agents as A
         from app.agent import tools as agent_tools
         from app.agent.agents import (
+            _accommodation_hints,
             _critic_feedback,
             _driving_feedback,
             _has_actionable_issues,
@@ -300,6 +309,25 @@ class PlanAssembleStep(PipelineStep):
                 plan_data=materials.get("transport") and {"transport": materials.get("transport")} or None,
             )
             candidate["hotels"] = _normalize_hotels(materials.get("hotels") or [])
+            # 酒店候选淘汰理由对照（task-decision-drop-reason-eval）：入选项带
+            # drop_reasons（其余候选为何被淘汰），纯审计不改筛选结果；失败静默。
+            try:
+                from app.services.drop_reason_service import attach_hotel_drop_reasons
+
+                candidate["hotels"] = attach_hotel_drop_reasons(
+                    candidate["hotels"],
+                    candidate.get("days") or [],
+                    {
+                        "budget": request.get("budget"),
+                        "days": len(candidate.get("days") or []) or 1,
+                        "travelers": request.get("travelers") or 1,
+                        "accommodation_hints": _accommodation_hints(request),
+                    },
+                )
+            except Exception:  # noqa: BLE001 — 淘汰理由是可丢弃的附加信息，绝不阻断规划
+                from app.agent import agents as _A
+
+                _A.logger.debug("attach_hotel_drop_reasons 失败（已忽略）", exc_info=True)
 
             # 行程草案制品（每代都发；前端「编排阶段」实时展示天数/主题）
             A._fire_artifact("draft", {
@@ -540,6 +568,25 @@ class FinalizePlanStep(PipelineStep):
         from app.services.time_validation import check_plan_time_gate
 
         time_gate = check_plan_time_gate(plan, locale=locale)
+        # ── OpenSlot：开放时段占位占用检查（2026-11-22 open-slot）──
+        # 用户声明的留白时段被站点占用 → warning；并入 time_gate issues（不新增 gate）。
+        # open_slots 来自 request（PlanRequest.open_slots），注入 plan 供校验器消费。
+        _open_slots = request.get("open_slots") or []
+        if _open_slots:
+            plan["open_slots"] = _open_slots
+            from app.services.open_slot_validation import check_open_slot_issues
+
+            time_gate["issues"] = (time_gate.get("issues") or []) + check_open_slot_issues(plan, locale=locale)
+            time_gate["warning_count"] = len(time_gate.get("issues") or [])
+            time_gate["passed"] = not (time_gate.get("issues") or [])
+        # ── HotelSwitch：同日换酒店冲突检查（2026-11-22 hotel-switch-conflict）──
+        # 识别换宿日（同日 ≥2 酒店站）→ 顺序/距离/衔接三档 warning。
+        # 并入 time_gate issues（不新增 gate）：warnings 循环复用 message 键。
+        from app.services.hotel_switch_service import check_hotel_switch
+
+        time_gate["issues"] = (time_gate.get("issues") or []) + check_hotel_switch(plan, locale=locale)
+        time_gate["warning_count"] = len(time_gate.get("issues") or [])
+        time_gate["passed"] = not (time_gate.get("issues") or [])
         plan["time_gate"] = {
             **{k: v for k, v in time_gate.items() if k != "issues"},
             "issues": time_gate.get("issues") or [],
@@ -648,6 +695,64 @@ class FinalizePlanStep(PipelineStep):
             "passed": repeat_gate.get("passed"),
             "warning_count": repeat_gate.get("warning_count", 0),
             "issues": repeat_gate.get("issues") or [],
+        })
+
+        # ── GeoSanity：地理一致性质检（2026-11-20 geo-anchor-sanity）──
+        # 以行程内站点坐标质心为锚，检测离群站点（物理上远离行程主体）。
+        # 与 TimeGate 同构：只报告不阻断；数据不足（<3 有坐标站）→ 沉默。
+        from app.services.geo_sanity import check_plan_geo_gate
+
+        geo_gate = check_plan_geo_gate(plan, locale=locale)
+        plan["geo_gate"] = {
+            **{k: v for k, v in geo_gate.items() if k != "issues"},
+            "issues": geo_gate.get("issues") or [],
+            "basis": "rule_based",
+        }
+        for iss in geo_gate.get("issues") or []:
+            plan.setdefault("warnings", []).append(
+                t(locale, "plan.warning.geogate", message=iss.get("message") or "",
+                  extra=(t(locale, "plan.warning.geogate.sugg", suggestion=iss.get("suggestion")) if iss.get("suggestion") else ""))
+            )
+        if geo_gate.get("issues"):
+            _append_trace({
+                "agent": "GeoSanity",
+                "action": "check_geo",
+                "observation": t(locale, "plan.trace.geogate.warn", n=geo_gate.get("warning_count", 0)),
+                "status": "warning",
+            })
+        A._fire_artifact("geo_gate", {
+            "passed": geo_gate.get("passed"),
+            "warning_count": geo_gate.get("warning_count", 0),
+            "issues": geo_gate.get("issues") or [],
+        })
+
+        # ── TripGap：结构缺口确定性审计（2026-11-22 trip-gap-audit）──
+        # 空白天 / 未覆盖的夜 / 缺返程 / 段间无衔接——与 GeoGate 同构：
+        # 只报告不阻断；数据不足（无 days）→ 沉默。
+        from app.services.trip_gap_service import check_plan_trip_gap
+
+        gap_gate = check_plan_trip_gap(plan, locale=locale)
+        plan["trip_gap"] = {
+            **{k: v for k, v in gap_gate.items() if k != "issues"},
+            "issues": gap_gate.get("issues") or [],
+            "basis": "rule_based",
+        }
+        for iss in gap_gate.get("issues") or []:
+            plan.setdefault("warnings", []).append(
+                t(locale, "plan.warning.tripgap", message=iss.get("issue") or "",
+                  extra=(t(locale, "plan.warning.tripgap.sugg", suggestion=iss.get("suggestion")) if iss.get("suggestion") else ""))
+            )
+        if gap_gate.get("issues"):
+            _append_trace({
+                "agent": "TripGap",
+                "action": "check_trip_gap",
+                "observation": t(locale, "plan.trace.tripgap.warn", n=gap_gate.get("warning_count", 0)),
+                "status": "warning",
+            })
+        A._fire_artifact("trip_gap", {
+            "passed": gap_gate.get("passed"),
+            "warning_count": gap_gate.get("warning_count", 0),
+            "issues": gap_gate.get("issues") or [],
         })
 
         # ── SolverGate：确定性求解（任务floattrip-borrow Story 4）──

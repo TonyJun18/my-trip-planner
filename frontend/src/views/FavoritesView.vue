@@ -5,6 +5,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { MagicStick, Star, View, Delete } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import * as api from '@/api'
+import { createCaptureClip, listCaptureClips, removeCaptureClip } from '@/api/modules/capture'
+import { clipPreview, groupClipsByTag, inferCaptureKind, tagLabelKey } from '@/utils/captureBox'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -88,6 +90,75 @@ async function removeSpot(spot) {
     // api 拦截器已提示
   } finally {
     removingSpotId.value = ''
+  }
+}
+
+// 灵感收集箱（inspiration-capture §4：**内容级** collect-first）——装的是链接 / 文本素材，
+// 与上面的地点级收集箱（spots）分开：这里还不能排程，要「从收集箱导入」解析成候选才进行程。
+// 契约：POST 首次 201 + created=true，幂等命中 200 + created=false（提示语必须看 created）。
+const clips = ref([])
+const clipsTotal = ref(0)
+const clipsLoading = ref(false)
+const clipFilter = ref('') // '' = 全部；否则为规则标签（food / attraction / … / uncategorized）
+const clipForm = ref({ title: '', body: '', url: '' })
+const clipSaving = ref(false)
+const removingClipId = ref('')
+// 标签筛选走前端过滤：需要先拿全量才能给出各标签计数（后端 tag 参数只过滤、不返回计数）。
+const clipGroups = computed(() => groupClipsByTag(clips.value))
+const visibleClips = computed(() =>
+  clipFilter.value
+    ? clips.value.filter((clip) => (clip.tags || []).includes(clipFilter.value))
+    : clips.value,
+)
+const clipKind = computed(() => inferCaptureKind(clipForm.value))
+const canCollectClip = computed(() => Boolean(clipKind.value) && !clipSaving.value)
+
+async function loadClips() {
+  clipsLoading.value = true
+  try {
+    const data = await listCaptureClips({ limit: 200 })
+    clips.value = data.items || []
+    clipsTotal.value = data.total || 0
+  } catch {
+    // api 拦截器已提示
+  } finally {
+    clipsLoading.value = false
+  }
+}
+
+async function submitClip() {
+  if (!canCollectClip.value) return
+  clipSaving.value = true
+  try {
+    const form = clipForm.value
+    const res = await createCaptureClip({
+      kind: clipKind.value,
+      title: form.title.trim() || undefined,
+      body: form.body.trim(),
+      url: form.url.trim() || undefined,
+    })
+    ElMessage.success(res.created ? t('capture.collectAdded') : t('capture.collectExisting'))
+    clipForm.value = { title: '', body: '', url: '' }
+    await loadClips()
+  } catch {
+    // api 拦截器已提示
+  } finally {
+    clipSaving.value = false
+  }
+}
+
+async function removeClip(clip) {
+  if (removingClipId.value) return
+  removingClipId.value = clip.id
+  try {
+    await removeCaptureClip(clip.id)
+    ElMessage.success(t('capture.removedClip'))
+    clips.value = clips.value.filter((c) => c.id !== clip.id)
+    clipsTotal.value = Math.max(0, clipsTotal.value - 1)
+  } catch {
+    // api 拦截器已提示
+  } finally {
+    removingClipId.value = ''
   }
 }
 
@@ -190,6 +261,7 @@ onMounted(() => {
   load()
   loadAgg()
   loadSpots()
+  loadClips()
 })
 </script>
 
@@ -260,6 +332,96 @@ onMounted(() => {
           <el-icon style="margin-right: 4px"><MagicStick /></el-icon>{{ t('favorites.boxCreateRoute') }}
         </button>
       </div>
+    </div>
+
+    <!-- 灵感收集箱（内容级：链接 / 文本先囤着；解析成候选后才进行程） -->
+    <div class="box-card capture-card">
+      <div class="agg-head">
+        <span class="agg-title">
+          {{ t('capture.boxTitle') }}
+          <em v-if="clipsTotal" class="box-count">{{ clipsTotal }}</em>
+        </span>
+        <span class="agg-hint">{{ t('capture.boxHint') }}</span>
+      </div>
+
+      <div class="capture-form">
+        <el-input
+          v-model="clipForm.title"
+          :placeholder="t('capture.titlePlaceholder')"
+          maxlength="200"
+        />
+        <el-input
+          v-model="clipForm.body"
+          type="textarea"
+          :rows="3"
+          :placeholder="t('capture.bodyPlaceholder')"
+          maxlength="4000"
+          show-word-limit
+        />
+        <div class="capture-row">
+          <el-input
+            v-model="clipForm.url"
+            :placeholder="t('capture.urlPlaceholder')"
+            maxlength="1000"
+            clearable
+            class="capture-url"
+          />
+          <button class="btn-primary btn-sm" type="button" :disabled="!canCollectClip" @click="submitClip">
+            {{ clipSaving ? t('common.loading') : t('capture.collect') }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="clipsLoading" class="box-empty">{{ t('common.loading') }}</div>
+      <div v-else-if="!clips.length" class="box-empty">{{ t('capture.boxEmpty') }}</div>
+      <template v-else>
+        <p class="capture-foot">{{ t('capture.boxFootHint') }}</p>
+        <div class="capture-filters">
+          <button
+            type="button"
+            class="filter-chip"
+            :class="{ 'filter-chip-active': !clipFilter }"
+            @click="clipFilter = ''"
+          >
+            {{ t('capture.filterAll') }}（{{ clipsTotal }}）
+          </button>
+          <button
+            v-for="g in clipGroups"
+            :key="g.tag"
+            type="button"
+            class="filter-chip"
+            :class="{ 'filter-chip-active': clipFilter === g.tag }"
+            @click="clipFilter = g.tag"
+          >
+            {{ t(tagLabelKey(g.tag)) }}（{{ g.count }}）
+          </button>
+        </div>
+        <div class="capture-list">
+          <div v-for="c in visibleClips" :key="c.id" class="capture-item">
+            <div class="capture-main">
+              <div class="capture-head">
+                <span v-if="c.title" class="capture-title-text">{{ c.title }}</span>
+                <em v-for="tag in c.tags" :key="tag" class="capture-tag">{{ t(tagLabelKey(tag)) }}</em>
+              </div>
+              <div class="capture-preview">{{ clipPreview(c, 90) }}</div>
+              <div class="capture-meta">
+                <!-- 外部链接只作数据展示，不做 href（避免 javascript: 之类的注入面） -->
+                <span v-if="c.url" class="capture-url-text">{{ c.url }}</span>
+                <span v-if="c.imported_count">{{ t('capture.importedTimes', { n: c.imported_count }) }}</span>
+              </div>
+            </div>
+            <button
+              class="box-remove"
+              type="button"
+              :disabled="removingClipId === c.id"
+              :title="t('capture.removeClip')"
+              @click="removeClip(c)"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      </template>
     </div>
 
     <div v-if="loading" class="empty-hint">{{ t('common.loading') }}</div>
@@ -448,6 +610,66 @@ onMounted(() => {
   border-top: 1px dashed var(--border-color, #e5e7eb);
 }
 .box-selected { color: var(--faint); font-size: 13px; }
+
+/* 灵感收集箱（内容级：链接 / 文本片段，尚未解析成候选） */
+.capture-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.capture-row { display: flex; align-items: center; gap: 8px; }
+.capture-url { flex: 1; }
+.capture-card .btn-sm { padding: 6px 12px; font-size: 13px; flex-shrink: 0; }
+.capture-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.capture-foot { margin: 0 0 8px; font-size: 12px; color: var(--faint); }
+.filter-chip {
+  border: 1px solid var(--border-color, #e5e7eb);
+  background: var(--card-bg, #fff);
+  color: var(--text-color, #333);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.filter-chip:hover { border-color: var(--primary, #409eff); }
+.filter-chip-active {
+  border-color: var(--primary, #409eff);
+  color: var(--primary, #409eff);
+  background: color-mix(in srgb, var(--primary, #409eff) 8%, #fff);
+}
+.capture-list { display: flex; flex-direction: column; gap: 8px; }
+.capture-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #e5e7eb);
+}
+.capture-main { min-width: 0; flex: 1; }
+.capture-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.capture-title-text { font-weight: 600; font-size: 13px; }
+.capture-tag {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.capture-preview { font-size: 13px; color: var(--text-color, #333); margin-top: 4px; word-break: break-word; }
+.capture-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--faint);
+}
+.capture-url-text {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* 一键成路线对话框 */
 .route-dialog .route-selected { margin: 0 0 8px; font-size: 13px; color: var(--faint); }

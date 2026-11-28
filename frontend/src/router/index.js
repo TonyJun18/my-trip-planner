@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { trackFunnel, FUNNEL_EVENTS } from '@/api/modules/analytics'
 
 const routes = [
   // 产品门面（未登录可访问）
@@ -18,6 +19,8 @@ const routes = [
   // 需登录（分享落地 → 预填导入）；未登录由守卫转 /login 并在登录后 redirect 回本页。
   { path: '/share-target', name: 'share-target', component: () => import('@/views/ShareTargetView.vue') },
   { path: '/favorites', name: 'favorites', component: () => import('@/views/FavoritesView.vue') },
+  // 需人工复核的行程（escalation-review）：只读评审队列；无 meta.public → 守卫跳登录并回跳
+  { path: '/escalations', name: 'escalations', component: () => import('@/views/EscalationsView.vue') },
   {
     path: '/trips/:id',
     name: 'trip-detail',
@@ -29,6 +32,11 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+})
+
+// 漏斗：每次路由导航记一次访问（匿名也记录，fire-and-forget）
+router.afterEach((to) => {
+  trackFunnel(FUNNEL_EVENTS.pageView, { payload: { path: to.fullPath } })
 })
 
 // 路由守卫：除 /login 外都需要登录

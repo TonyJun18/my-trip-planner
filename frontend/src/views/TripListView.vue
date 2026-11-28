@@ -246,6 +246,11 @@ onBeforeUnmount(() => {
             <span class="status-badge" :class="(statusMap[trip.status] || statusMap.draft).type">
               {{ (statusMap[trip.status] || statusMap.draft).label }}
             </span>
+            <!-- 需复核徽标（escalation-review）：数据源是既有 TripOut.escalated，零新请求；
+                 老载荷缺该字段时为 undefined → 不渲染，不报错 -->
+            <span v-if="trip.escalated" class="escalate-badge" :title="t('escalation.badgeHint')">
+              <el-icon><WarningFilled /></el-icon>{{ t('escalation.badge') }}
+            </span>
           </div>
 
           <!-- 卡片内容 -->
@@ -429,6 +434,19 @@ onBeforeUnmount(() => {
 .status-badge.success { color: var(--success); }
 .status-badge.warning { color: var(--warning); }
 .status-badge.info { color: var(--muted); }
+
+/* 需复核徽标（escalation-review）：左上角，与右上角状态徽标错开 */
+.escalate-badge {
+  position: absolute; top: 12px; left: 12px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; font-weight: 600;
+  padding: 4px 10px; border-radius: var(--radius-full);
+  color: #b45309;
+  background: rgba(255, 251, 235, 0.94);
+  backdrop-filter: saturate(150%) blur(6px);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.escalate-badge .el-icon { font-size: 11px; }
 
 .card-body { padding: 16px 18px 14px; }
 .card-title {

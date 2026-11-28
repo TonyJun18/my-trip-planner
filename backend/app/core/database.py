@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -47,10 +48,41 @@ async def get_session() -> AsyncGenerator[AsyncSession]:
             raise
 
 
-async def init_db() -> None:
+async def init_db(target_engine: AsyncEngine | None = None) -> None:
     """开发环境快速建表（生产使用 Alembic 迁移）。"""
     from app.models.base import Base
 
-    async with engine.begin() as conn:
+    eng = target_engine or engine
+    async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     logger.info("数据库表结构已就绪 (create_all)")
+
+
+async def verify_db_connection(target_engine: AsyncEngine | None = None) -> None:
+    """只校验连接可用，不碰 schema（``AUTO_CREATE_ALL=false`` 时的启动动作）。"""
+    eng = target_engine or engine
+    async with eng.connect() as conn:
+        await conn.execute(text("SELECT 1"))
+    logger.info("数据库连接可用（未执行 create_all，schema 交由 alembic 演进）")
+
+
+async def bootstrap_schema(target_engine: AsyncEngine | None = None) -> str:
+    """启动期 schema 引导：按 ``AUTO_CREATE_ALL`` 决定建表还是仅校验连接。
+
+    返回实际执行的动作（``"created"`` / ``"verified"``），供启动日志与测试断言。
+    生产必须 ``AUTO_CREATE_ALL=false``：alembic 是唯一的 schema 演进路径，
+    create_all 与它并存会让「迁移记录」和「实际表结构」两个事实源互相打架。
+    连不上数据库时这里直接抛错 → 启动失败，避免带着坏库对外提供服务。
+    """
+    if settings.AUTO_CREATE_ALL:
+        if not settings.is_dev:
+            logger.warning(
+                "AUTO_CREATE_ALL=true 但 ENV=%s（非 dev）：正在按模型 create_all；"
+                "生产环境应设 AUTO_CREATE_ALL=false 并只用 alembic 演进 schema",
+                settings.ENV,
+            )
+        await init_db(target_engine)
+        return "created"
+
+    await verify_db_connection(target_engine)
+    return "verified"
