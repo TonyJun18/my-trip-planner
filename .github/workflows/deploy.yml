@@ -37,6 +37,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
+    # 下面多处 ${{ env.ACR_REGISTRY }} / ${{ env.ACR_NAMESPACE }} 依赖这里的定义。
+    # 缺这段时它们会解析成空字符串：docker/login 收到空 registry 直接失败，
+    # build-push 的 tags 也会变成 "/my-trip-planner-backend:sha" 这种非法引用。
+    env:
+      ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+      ACR_NAMESPACE: ${{ secrets.ACR_NAMESPACE }}
+
     steps:
       - name: 校验必要 Secrets
         env:
@@ -83,7 +90,7 @@ jobs:
           echo "TAG=${short}" >> "$GITHUB_ENV"
           echo "镜像 tag: ${short}"
 
-      - name: 登录阿里云 ACR
+      - name: 登录阿里云 ACR（${{ secrets.ACR_REGISTRY }} / ${{ secrets.ACR_NAMESPACE }}）
         uses: docker/login-action@v3
         with:
           registry: ${{ env.ACR_REGISTRY }}
