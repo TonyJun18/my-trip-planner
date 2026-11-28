@@ -59,6 +59,18 @@ jobs:
             exit 1
           fi
           echo "必要 Secrets 已配置"
+          # 把非敏感的定位信息写进 job summary：公开仓库可经 API 读取，便于不用登录就核对配置
+          {
+            echo '## 部署配置自检'
+            echo "| 项 | 值 |"
+            echo "|---|---|"
+            echo "| ACR_REGISTRY | \`${ACR_REGISTRY}\` |"
+            echo "| ACR_NAMESPACE | \`${ACR_NAMESPACE}\` |"
+            echo "| ACR_USERNAME | \`$(printf '%s' "$ACR_USERNAME" | sed 's/^\(..\).*\(@.*\)$/\1***\2/')\`（已打码） |"
+            echo "| DEPLOY_HOST | \`${DEPLOY_HOST}\` |"
+            echo "| DEPLOY_DIR | \`${DEPLOY_DIR}\` |"
+            echo "| 期望镜像 | \`${ACR_REGISTRY}/${ACR_NAMESPACE}/my-trip-planner-backend\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout
         uses: actions/checkout@v4
