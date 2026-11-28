@@ -11,6 +11,8 @@ import TripMap from '@/components/TripMap.vue'
 import JourneyTimeline from '@/components/JourneyTimeline.vue'
 import DayNavButton from '@/components/trip-detail/DayNavButton.vue'
 import QualityReportPanel from '@/components/QualityReportPanel.vue'
+// 按行程的模块开关（trip-feature-toggle §4）：消费端按开关隐藏协作交互区
+import { effectiveSettings } from '@/utils/tripSettings'
 
 const route = useRoute()
 const router = useRouter()
@@ -172,6 +174,14 @@ const typeEmoji = { attraction: '🏞️', food: '🍜', hotel: '🏨', transpor
 
 // ── 预算：公开分享接口（GET /trips/share/{token}）返回 budget_summary 汇总，无需本地重复计算 ──
 const budget = computed(() => trip.value?.budget_summary || null)
+
+// ── 按行程的模块开关（trip-feature-toggle §4）──
+// 消费端与 owner 视角一致：collab 关闭 → 投票区与评论区不渲染。
+// ⚠️ 真实契约（2026-11-28 核对）：`SharedTripOut`（backend/app/schemas/share.py:157-164）
+// 只加 `budget_summary`，**没有** settings 字段，且没有免登录的 settings 端点 ——
+// 因此今天这个 computed 恒为 true（零行为变化），是「后端补字段即生效」的防御式接线。
+// 已有链接照旧可读（spec「既有链接不失效」），这里只影响协作交互区的展示。
+const collabVisible = computed(() => effectiveSettings(trip.value?.settings).collab !== false)
 
 const budgetPercent = computed(() => {
   if (!budget.value?.total_estimated || !trip.value?.budget) return null
@@ -861,7 +871,7 @@ function watchCollabFeed() {
               <div class="stop-meta">
                 <span v-if="stop.estimated_cost != null"><el-icon><Wallet /></el-icon>¥{{ stop.estimated_cost }}</span>
                 <span v-if="stop.estimated_duration_minutes"><el-icon><Clock /></el-icon>{{ stop.estimated_duration_minutes }} {{ $t('common.minutes') }}</span>
-                <span v-if="!editMode" class="vote-group">
+                <span v-if="!editMode && collabVisible" class="vote-group">
                   <span v-if="votes[stop.id]?.consensus" class="consensus-badge" :title="$t('share.consensusTip')">✅ {{ $t('share.consensus') }}</span>
                   <button
                     class="vote-btn"
@@ -917,7 +927,10 @@ function watchCollabFeed() {
       </div>
 
       <!-- 分享页协作：评论区（免登录，凭分享链接） -->
-      <div class="comments-card">
+      <!-- trip-feature-toggle：collab 关闭 → 投票区与评论区一起隐藏（owner 与同伴一致）。
+           ⚠️ SharedTripOut 目前不返回 settings（backend/app/schemas/share.py:157-164），
+           故 `trip.settings` 缺失时一律视为全开 —— 后端补齐后这里自动生效，零改动。 -->
+      <div v-if="collabVisible" class="comments-card">
         <div class="card-head">
           <span class="card-title">{{ $t('share.comments') }}</span>
           <span class="map-hint">{{ $t('share.commentsHint') }}</span>
