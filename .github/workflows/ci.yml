@@ -94,7 +94,22 @@ jobs:
       - name: pytest
         working-directory: backend
         # 必须先在 backend/ 下再跑：从仓库根跑会认错 rootdir → ModuleNotFoundError: No module named 'app'
-        run: .venv/bin/python -m pytest -q
+        # tee 一份日志，供下一步把失败尾巴写进 job summary（公开仓库可经 API 读取，无需登录排障）
+        run: |
+          set -o pipefail
+          .venv/bin/python -m pytest -q 2>&1 | tee pytest.log
+
+      - name: 失败摘要写入 job summary
+        if: failure()
+        working-directory: backend
+        run: |
+          {
+            echo '## ❌ backend · pytest 失败摘要'
+            echo '（完整日志见上方 step 输出；此处只放尾部，便于快速定位）'
+            echo '```text'
+            tail -80 pytest.log 2>/dev/null || echo '(pytest.log 未生成)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ── 2. 前端：vitest + build + i18n ──────────────────────────────────────
   frontend:
