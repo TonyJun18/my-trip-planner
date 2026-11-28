@@ -105,7 +105,7 @@ jobs:
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 
-      - name: SSH 到 ECS 执行部署
+      - name: SSH 到 ECS 执行部署（先 docker login ACR）
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.DEPLOY_HOST }}
@@ -115,15 +115,32 @@ jobs:
           # 远端任意命令失败立即中断，并把退出码带回本 step（deploy.sh 回滚后 exit 1）
           script_stop: true
           command_timeout: 20m
-          # 变量经 envs 透传到远端 shell（不要拼进 script 字面量，避免注入与日志泄露）
-          envs: IMAGE_TAG,DEPLOY_DIR
+          # 变量经 envs 透传到远端 shell（不要拼进 script 字面量，避免注入与日志泄露）。
+          # ACR_* 一起透传是为了在 ECS 上自动登录——新机器/凭证被清理后不必人工 docker login。
+          # 注意：drone-ssh 把 envs 的值以 `export NAME='VALUE'` 形式拼进远端脚本，
+          # 所以脚本里绝不能 echo 密码，也不能开 debug: true（会把 ======ENV====== 打进日志）。
+          envs: IMAGE_TAG,DEPLOY_DIR,ACR_REGISTRY,ACR_USERNAME,ACR_PASSWORD
           script: |
             set -euo pipefail
+            # 空值早报：secret 没配 / 配错位置时给人话，而不是让 docker login 打哑谜
+            : "${ACR_REGISTRY:?缺少仓库 secret ACR_REGISTRY}"
+            : "${ACR_USERNAME:?缺少仓库 secret ACR_USERNAME}"
+            : "${ACR_PASSWORD:?缺少仓库 secret ACR_PASSWORD}"
+            echo "登录 ACR: ${ACR_REGISTRY}（用户 ${ACR_USERNAME}）"
+            # 密码只走 stdin（--password-stdin），不落盘、不进命令行、不打日志
+            if ! printf '%s' "$ACR_PASSWORD" | docker login "$ACR_REGISTRY" -u "$ACR_USERNAME" --password-stdin; then
+              echo "ACR 登录失败，检查 ACR_REGISTRY/USERNAME/PASSWORD 三个 secret（以及 SSH 用户是否有 docker 权限）" >&2
+              exit 1
+            fi
+            echo "ACR 登录成功"
             cd "$DEPLOY_DIR"
             ./deploy.sh "$IMAGE_TAG"
         env:
           IMAGE_TAG: ${{ steps.meta.outputs.tag }}
           DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
+          ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
 
       - name: 部署摘要
         if: always()
