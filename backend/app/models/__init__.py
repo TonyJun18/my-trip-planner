@@ -1,6 +1,7 @@
 from app.models.analytics import AnalyticsEvent
 from app.models.base import Base
 from app.models.chat import ChatMessage, ChatSession
+from app.models.content_clip import ContentClip
 from app.models.flight_deal import FlightDealSnapshot
 from app.models.framemarket import (
     FrameEntitlement,
@@ -35,6 +36,7 @@ __all__ = [
     "Base",
     "ChatMessage",
     "ChatSession",
+    "ContentClip",
     "FlightDealSnapshot",
     "FrameEntitlement",
     "FramePack",

@@ -132,6 +132,24 @@ class TripOut(BaseModel):
     # 人工兜底（task-human-escalation-eval）：最新 AI plan 的 quality 是否命中
     # 需人工复核信号（finalized / passed=false / degraded）。派生字段，非存储。
     escalated: bool = False
+    # per-trip 模块开关（share-settings-parity）：**只读派生字段**，非存储映射。
+    # 归一化语义与 `services/trip_settings_service.normalize_settings` 完全一致——
+    # `settings IS NULL` / 缺键 / 非布尔值 → 一律 `true`（缺省全开，老行程零回填）；
+    # 因为放在 `TripOut` 上，`SharedTripOut`（分享/受邀编辑）继承即得，
+    # owner 与同伴视角不可能出现「一边有默认值一边没有」。写入入口仍只有
+    # `PUT /trips/{id}/settings`（TripCreate/TripUpdate 不含此字段）。
+    settings: dict[str, bool] = Field(
+        default_factory=lambda: {"expenses": True, "bookings": True, "collab": True, "story": True}
+    )
+
+    @field_validator("settings", mode="before")
+    @classmethod
+    def _normalize_trip_settings(cls, v):
+        """把 ORM 的可空 JSON 归一化成完整四键布尔映射（懒导入避免 schemas↔services 循环）。"""
+        from app.services.trip_settings_service import normalize_settings
+
+        return normalize_settings(v)
+
     created_at: datetime
     updated_at: datetime
     days: list[DayOut] = []

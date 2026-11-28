@@ -19,12 +19,13 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.timeutil import business_today
 from app.models import Stop, Trip, TripBooking, TripDay, TripEvent
 from app.services.live_service import trip_phase
 
@@ -46,7 +47,7 @@ async def journey_projection_shared(
 
     分享只读链路用（share_token），受邀编辑（edit_token）仍走 owner 投影。
     """
-    today = today or datetime.now(timezone.utc).date()
+    today = today or business_today()
     phase = trip_phase(trip, today=today)
 
     completed, total, progress = journey_progress(trip)
@@ -247,7 +248,7 @@ async def journey_projection(
         public: True 表示分享视图（脱敏：不含费用 per_person 与预订状态，
             只保留打卡进度/按天状态/高光/时间线——财务与凭证不进分享页）。
     """
-    today = today or datetime.now(timezone.utc).date()
+    today = today or business_today()
     phase = trip_phase(trip, today=today)
 
     # 1) 打卡进度 + 按天状态

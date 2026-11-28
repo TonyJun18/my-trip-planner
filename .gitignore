@@ -36,5 +36,13 @@ backend/var/
 # Hermes superpowers 工作区（不入库）
 .superpowers/
 
+# Playwright CLI / MCP 调试产物（console 日志、页面快照 yml、截图，不入库）
+.playwright-cli/
+.playwright-mcp/
+
+# 补丁残留
+*.orig
+*.rej
+
 # git worktrees 隔离工作区（不入库）
 .worktrees/

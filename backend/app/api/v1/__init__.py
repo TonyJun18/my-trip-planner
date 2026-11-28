@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     analytics,
     auth,
+    capture_clips,
     chat,
     email_import,
     expenses,
@@ -37,6 +38,7 @@ from app.api.v1 import (
     trips_quality_report,
     trips_ratings,
     trips_share,
+    trips_settings,
     trips_story,
     xhs_agent,
 )
@@ -68,6 +70,12 @@ api_router.include_router(trips_quality_report.router, prefix="/trips", tags=["t
 api_router.include_router(trips_favorites.router, prefix="/trips", tags=["trips"])
 api_router.include_router(trips_favorite_spots.router, prefix="/trips", tags=["trips"])
 api_router.include_router(trips_escalations.router, prefix="/trips", tags=["trips"])
+# 按行程模块开关（trip-feature-toggle）：/{trip_id}/settings 是三段路径，与 crud 的
+# 二段 /{trip_id} 不冲突；按仓库「字面量/新三段先于动态段」惯例注册在 trips_crud 之前。
+api_router.include_router(trips_settings.router, prefix="/trips", tags=["trips"])
+# 内容级灵感收集箱（inspiration-capture）：/capture/clips* 自带独立前缀，
+# 与 /trips 域无前缀冲突；按仓库「字面量/新域先于动态段」惯例注册在 trips_crud 之前。
+api_router.include_router(capture_clips.router, prefix="/capture", tags=["capture"])
 api_router.include_router(trips_crud.router, prefix="/trips", tags=["trips"])
 # reorder-commit：三段字面量路径（/trips/{trip_id}/reorder-commit），与 crud 的
 # 二段 /{trip_id} 不冲突；自带 /trips 前缀，注册时不加 prefix。

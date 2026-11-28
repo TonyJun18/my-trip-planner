@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError, NotFoundError
+from app.core.timeutil import business_today
 from app.models import Stop, Trip, TripBooking
 from app.schemas import BookingIn, BookingStatusIn
 
@@ -331,7 +332,7 @@ def _days_until(service_date: date | None, *, today: date | None = None) -> int 
     """台账倒计时：未来为正、当天 0、已过为负、无服务日期 None。"""
     if service_date is None:
         return None
-    return (service_date - (today or datetime.now(timezone.utc).date())).days
+    return (service_date - (today or business_today())).days
 
 
 def booking_days_until(booking: TripBooking, *, today: date | None = None) -> int | None:
@@ -343,7 +344,7 @@ def _cancel_deadline_days(deadline: date | None, *, today: date | None = None) -
     """免费取消截止倒计时：未来为正、当天 0、已过为负、无截止日 None。"""
     if deadline is None:
         return None
-    return (deadline - (today or datetime.now(timezone.utc).date())).days
+    return (deadline - (today or business_today())).days
 
 
 def booking_cancel_deadline_days(
@@ -374,7 +375,7 @@ def scan_cancel_deadline_reminders(
     - already_reminded：已提醒过的 booking_id 集合（幂等，同窗口不重复）；
     - 输出 [{booking_id, title, deadline, days_left}]，供调用方落事件。
     """
-    base = today or datetime.now(timezone.utc).date()
+    base = today or business_today()
     reminded = already_reminded or set()
     out: list[dict[str, Any]] = []
     for b in bookings:

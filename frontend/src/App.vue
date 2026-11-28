@@ -109,6 +109,10 @@ function goHome() {
                   <el-dropdown-item @click="router.push('/favorites')">
                     <el-icon style="margin-right: 6px"><Star /></el-icon>{{ t('app.favoritesNav') }}
                   </el-dropdown-item>
+                  <!-- 评审队列（escalation-review）：AI 无法确认质量的行程，只读清单 -->
+                  <el-dropdown-item @click="router.push('/escalations')">
+                    <el-icon style="margin-right: 6px"><WarningFilled /></el-icon>{{ t('escalation.queueTitle') }}
+                  </el-dropdown-item>
                   <el-dropdown-item divided @click="logout">
                     <el-icon style="margin-right: 6px"><SwitchButton /></el-icon>{{ t('app.logout') }}
                   </el-dropdown-item>

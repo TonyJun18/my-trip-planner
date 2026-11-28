@@ -9,17 +9,23 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from httpx import AsyncClient
+
+from app.core.timeutil import business_today
 
 pytestmark = pytest.mark.asyncio
 
 
 async def _make_trip(client: AsyncClient, headers: dict, days: int = 2) -> tuple[str, list[str]]:
-    """创建带 days 天的行程（日期从今天起，保证处于「行中」可打卡），返回 (trip_id, day_ids)。"""
-    today = date.today()
+    """创建带 days 天的行程（日期从**业务今天**起，保证处于「行中」可打卡）。
+    ⚠️ 「今天」必须用 ``business_today()``（UTC 口径）而不是裸 ``date.today()``：
+    后者是本机本地日，CST 00:00–08:00 与业务 UTC 日差一天 → 行程判成 upcoming /
+    今日日程落到第 2 天 → 打卡 400，属假失败（回归见 tests/test_business_today.py）。
+    """
+    today = business_today()
     resp = await client.post("/api/v1/trips", headers=headers, json={
         "title": "相框投影测试", "destination": "杭州",
         "start_date": today.isoformat(),

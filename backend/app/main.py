@@ -23,10 +23,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # 避免「重启后全员被登出」的生产事故被误判为登录过期。
     assert_secure_jwt_secret()
     logger.info("启动 %s env=%s debug=%s", settings.APP_NAME, settings.ENV, settings.DEBUG)
-    if settings.ENV == "dev":
-        from app.core.database import init_db
+    # 启动期 schema 引导：由 AUTO_CREATE_ALL 决定是 create_all（本地/CI 便利）
+    # 还是仅校验连接（生产：schema 只走 alembic，见 deploy/README.md §8）。
+    from app.core.database import bootstrap_schema
 
-        await init_db()
+    schema_action = await bootstrap_schema()
+    logger.info("schema 引导完成 action=%s (active=%s)", schema_action, settings.AUTO_CREATE_ALL)
     # 启动规划任务执行器
     from app.services.planning_service import get_executor
 

@@ -43,7 +43,7 @@ from app.schemas.collab import (
     VoteIn,
     VoteOut,
 )
-from app.services import budget_service, collab_service, trip_service
+from app.services import budget_service, collab_service, trip_service, trip_settings_service
 from app.services.collab_service import publish_collab
 from app.services.schedule_service import attach_trip_schedule
 
@@ -221,7 +221,13 @@ async def create_share_edit(
     db: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
 ) -> SharedEditOut:
-    """owner 为行程生成受邀编辑链接（幂等：已生成则复用）。"""
+    """owner 为行程生成受邀编辑链接（幂等：已生成则复用）。
+
+    协作模块（`settings.collab`）关闭时 → 409 `collab_disabled`：只拦新签发，
+    已发出的编辑链接继续有效（收回请用 `DELETE /{trip_id}/share/edit`）。
+    """
+    # 签发前置门禁（trip-feature-toggle）：collab=false 时不签发新令牌
+    await trip_settings_service.ensure_collab_enabled(db, trip_id, owner=user.id)
     edit_token = await trip_service.create_edit_token(db, trip_id, owner=user.id)
     base = str(request.base_url).rstrip("/")
     return SharedEditOut(
@@ -390,7 +396,14 @@ async def create_share(
     db: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
 ) -> ShareOut:
-    """为行程生成只读分享令牌（幂等：已生成则复用），返回完整分享 URL。"""
+    """为行程生成只读分享令牌（幂等：已生成则复用），返回完整分享 URL。
+
+    协作模块（`settings.collab`）关闭时 → 409 `collab_disabled`，且**不生成**
+    新令牌（不静默失败）；已签发的旧令牌继续有效——关闭开关不撕毁对外契约，
+    要收回请走 `POST /{trip_id}/share/revoke`。
+    """
+    # 签发前置门禁（trip-feature-toggle）：collab=false 时不签发新令牌
+    await trip_settings_service.ensure_collab_enabled(db, trip_id, owner=user.id)
     token = await trip_service.create_share_token(db, trip_id, owner=user.id)
     base = str(request.base_url).rstrip("/")
     return ShareOut(trip_id=trip_id, share_token=token, share_url=f"{base}/share/{token}")

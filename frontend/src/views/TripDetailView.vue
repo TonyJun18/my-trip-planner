@@ -21,6 +21,8 @@ import TripDetailWorkspace from '@/components/trip-detail/TripDetailWorkspace.vu
 import TripDetailSidebar from '@/components/trip-detail/TripDetailSidebar.vue'
 import TripDetailRatingCard from '@/components/trip-detail/TripDetailRatingCard.vue'
 import TripDetailQaCard from '@/components/trip-detail/TripDetailQaCard.vue'
+import TripSettingsPanel from '@/components/trip-detail/TripSettingsPanel.vue'
+import EscalationNotice from '@/components/trip-detail/EscalationNotice.vue'
 import TripDetailDialogs from '@/components/trip-detail/TripDetailDialogs.vue'
 import AddExpenseDialog from '@/components/AddExpenseDialog.vue'
 import { useTripDetailLoad } from '@/composables/useTripDetailLoad'
@@ -32,6 +34,8 @@ import { useTripTypes } from '@/composables/useTripTypes'
 import { useFlag } from '@/utils/flags'
 import { isOnline } from '@/utils/pwa'
 import { detailPhase, currentDayNumber } from '@/utils/tripPhase'
+// 按行程的模块开关（trip-feature-toggle §4）：纯函数负责判定/过滤，面板负责读写
+import { canIssueShare, collabDisabledMessage, visibleToolboxKeys } from '@/utils/tripSettings'
 import { trackEvent, ANALYTICS_EVENTS, tripPhase } from '@/api/modules/analytics'
 
 const route = useRoute()
@@ -337,6 +341,24 @@ const wsKeys = computed(() => {
   if (!iaV2.value || !tabsV2.value || wsShowAll.value || exportAll.value) return null
   return activeTab.value?.keys || null
 })
+
+// ── 按行程模块开关（trip-feature-toggle §4）──────────────
+// `GET /trips/{id}`（TripOut）不返回 settings（backend/app/schemas/trip.py:115-137），
+// 所以开关只能由 TripSettingsPanel 单独拉 `/trips/{id}/settings` 并回传；
+// 未加载完成前 null = 全开（老行程语义，也避免首屏 flash「模块消失又出现」）。
+const tripSettings = ref(null)
+
+// 工具箱面板按开关过滤：关掉费用/预订/行后 → 对应面板整块不渲染（不留空壳）。
+// 注意 wsKeys 为 null（渲染全部）时无法用 v-if 摘除，因此有关闭项时改成显式白名单。
+const wsVisibleKeys = computed(() => visibleToolboxKeys(wsKeys.value, tripSettings.value))
+
+// 协作关闭 → 签发新令牌会 409 collab_disabled（backend/services/trip_settings_service.py:163-174），
+// 前端先拦一道并给明确提示；已发出的链接不受影响（只拦新签）。
+function collabGuard() {
+  if (canIssueShare(tripSettings.value)) return true
+  ElMessage.warning(collabDisabledMessage(t))
+  return false
+}
 
 // ── 规划修订 + 行程备选：提到主路径（地图与行程大纲之间）──────
 // 这两个是主线操作，收在工作台底部需要先滚完整段大纲才够得着。
@@ -669,6 +691,8 @@ async function onMoreCommand(cmd) {
       openShareSettings()
       break
     case 'share-edit':
+      // 协作关闭时后端会 409 collab_disabled：先拦一道，避免用户点了才看到报错
+      if (!collabGuard()) break
       await doShareEdit()
       break
     case 'revoke-edit':
@@ -691,6 +715,8 @@ function onEditTrip() {
 // ── 顶栏：分享（G5 埋点） ──
 function onShare() {
   if (!trip.value?.id) return
+  // 协作模块关闭 → 不签发新链接（后端同样 409 collab_disabled）；已发链接仍可访问
+  if (!collabGuard()) return
   trackEvent(ANALYTICS_EVENTS.topActionClick, { trip_id: trip.value.id, trip_phase: phaseName.value, action: 'share' })
   doShare()
 }
@@ -1210,7 +1236,7 @@ onBeforeUnmount(() => {
                 :journey-badge="journeyBadge"
                 :passport-badge="passportBadge"
                 :export-all="exportAll"
-                :keys="wsKeys"
+                :keys="wsVisibleKeys"
                 :flat="!(wsShowAll || exportAll)"
                 :hoisted-keys="hoistedPlanKeys"
                 :revise-msg="reviseMsg"
@@ -1246,6 +1272,11 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <!-- 人工复核提示条（escalation-review）：挂在质检卡之后、导出区之外 ——
+           提示类内容不进 PDF / 截图（自带 @media print 隐藏做双保险）；
+           trip.escalated=false 时不渲染，不阻塞任何既有操作 -->
+      <EscalationNotice :escalated="Boolean(trip.escalated)" :quality="plan?.quality || null" />
+
       <!-- 行程评分（收尾动作：行程结束后给这次行程打分 + 标记去过）
            刻意放在导出区之外：评分是私域操作，不该被截图 / PDF 导出带走 -->
       <TripDetailRatingCard :trip-id="trip.id" :phase="phase" />
@@ -1253,6 +1284,10 @@ onBeforeUnmount(() => {
       <!-- 行程问答（task-property-qa-eval 前端接线）：只答结构化事实，零 LLM 防编造
            同样放在导出区之外 —— 交互式提问/答案不该进截图 / PDF -->
       <TripDetailQaCard :trip-id="trip.id" />
+
+      <!-- 按行程的模块开关（trip-feature-toggle §4）：开关只影响展示与新签令牌，
+           数据保留；同样放在 exportEl 之外（设置面板不该进 PDF / 截图） -->
+      <TripSettingsPanel :trip-id="trip.id" @update:settings="(s) => (tripSettings = s)" />
     </template>
 
     <!-- 对话框（小红书 / 导入 / 批量生成 / 分享设置 / 编辑三合一） -->
