@@ -97,7 +97,25 @@ jobs:
         # tee 一份日志，供下一步把失败尾巴写进 job summary（公开仓库可经 API 读取，无需登录排障）
         run: |
           set -o pipefail
-          .venv/bin/python -m pytest -q 2>&1 | tee pytest.log
+          .venv/bin/python -m pytest -q -rf 2>&1 | tee pytest.log
+
+      - name: 失败用例清单写入 annotation（公开仓库可免登录读取）
+        if: failure()
+        working-directory: backend
+        run: |
+          # 把 `FAILED tests/xxx.py::test_yyy - ...` 逐条转成 ::error:: 注解。
+          # GitHub 的 annotations 接口对公开仓库匿名可读，日志接口不行 —— 这是唯一
+          # 能不给 PAT 就定位失败用例的通道，因此保留。
+          n=0
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            echo "::error title=pytest failed::${line}"
+            n=$((n+1))
+            [ "$n" -ge 25 ] && break
+          done < <(grep -E '^FAILED ' pytest.log 2>/dev/null || true)
+          if [ "$n" -eq 0 ]; then
+            echo "::error title=pytest crashed::未匹配到 FAILED 行，可能是收集期/连接期错误，见 pytest.log 尾部"
+          fi
 
       - name: 失败摘要写入 job summary
         if: failure()
