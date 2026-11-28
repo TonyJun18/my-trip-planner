@@ -1,0 +1,17 @@
+- generic [ref=f3e3]:
+  - generic [ref=f3e4]:
+    - generic [ref=f3e5] [cursor=pointer]:
+      - generic [ref=f3e10]: 随行
+      - generic [ref=f3e11]: AI 旅行规划
+    - generic [ref=f3e12]:
+      - link "产品特性" [ref=f3e13] [cursor=pointer]:
+        - /url: "#how"
+      - link "灵感示例" [ref=f3e14] [cursor=pointer]:
+        - /url: "#inspiration"
+      - button "登录 / 注册" [ref=f3e15] [cursor=pointer]
+      - button "中文" [ref=f3e17] [cursor=pointer]
+  - main [ref=f3e25]
+  - generic [ref=f3e27]:
+    - generic [ref=f3e28]: 随行 · AI 旅行规划
+    - generic [ref=f3e29]: ·
+    - generic [ref=f3e30]: 为你的每一次出发，准备好一切

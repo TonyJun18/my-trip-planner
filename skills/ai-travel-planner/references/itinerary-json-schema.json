@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/TonyJun18/my-trip-planner/skills/ai-travel-planner/references/itinerary-json-schema.json",
+  "title": "AI Travel Planner — Itinerary Product Contract (language-agnostic)",
+  "description": "强校验契约（对应 my-trip-planner backend/app/schemas/plan.py 的 PlanSchema）。LLM 输出与落库前都必须通过；extra 字段忽略。编排层回填字段（_orchestration_filled）LLM 不生成。",
+  "type": "object",
+  "required": ["destination", "days", "budget"],
+  "additionalProperties": true,
+  "properties": {
+    "destination": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "days": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 31,
+      "items": { "$ref": "#/definitions/day" }
+    },
+    "budget": { "$ref": "#/definitions/budget" },
+    "hotels": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "酒店推荐候选（HotelAgent 搜索结果，随 plan 输出/落库）。",
+      "items": { "$ref": "#/definitions/hotel" }
+    },
+    "warnings": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "type": "string" },
+      "description": "降级/告警信息：如「酒店搜索失败，已用通用描述替代」。"
+    },
+    "transport": {
+      "type": ["object", "null"],
+      "description": "大交通方案（TransportAgent 采集阶段）；未提供出发地时为 null。编排层回填。"
+    },
+    "discount_rules": {
+      "type": "array",
+      "maxItems": 30,
+      "items": { "type": "object" },
+      "description": "城市级折扣规则（确定性规则库，无外部依赖）。编排层回填。"
+    },
+    "flight_deals": {
+      "type": ["object", "null"],
+      "description": "机票特价方案；无出发地/降级时为 null。编排层回填。"
+    },
+    "transit": { "type": ["object", "null"], "description": "市内通勤视图（定稿后 servicing，代码生成）。" },
+    "checkin": { "type": ["object", "null"], "description": "酒店入住办理指引（模板+LLM 润色）。" },
+    "discounts": { "type": ["object", "null"], "description": "站点折扣/优惠比价（Tavily，无来源硬闸门丢弃）。" },
+    "bookings": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "可预订建议（编排层回填；reference=plan.generated 表示建议跳转，绝不是已订）。",
+      "items": { "type": "object" }
+    },
+    "language": { "type": ["string", "null"], "maxLength": 32, "description": "规划请求语种快照。" }
+  },
+  "definitions": {
+    "day": {
+      "type": "object",
+      "required": ["day_number"],
+      "additionalProperties": true,
+      "properties": {
+        "day_number": { "type": "integer", "minimum": 1 },
+        "date": { "type": ["string", "null"], "format": "date" },
+        "theme": { "type": ["string", "null"], "maxLength": 200 },
+        "stops": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/definitions/stop" }
+        }
+      }
+    },
+    "stop": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": true,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "type": { "enum": ["attraction", "food", "hotel"] },
+        "lat": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+        "lng": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
+        "estimated_cost": { "type": "number", "minimum": 0 },
+        "duration_minutes": { "type": ["integer", "null"], "minimum": 0 },
+        "description": { "type": ["string", "null"], "maxLength": 1000 }
+      }
+    },
+    "hotel": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": true,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "type": { "enum": ["hotel"] },
+        "lat": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+        "lng": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
+        "estimated_cost": { "type": "number", "minimum": 0 },
+        "description": { "type": ["string", "null"], "maxLength": 1000 },
+        "address": { "type": ["string", "null"], "maxLength": 500 },
+        "source": { "type": ["string", "null"], "maxLength": 50 },
+        "source_url": { "type": ["string", "null"], "maxLength": 500 },
+        "rating": { "type": ["number", "null"], "minimum": 0, "maximum": 5 }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["total_estimated"],
+      "additionalProperties": true,
+      "properties": {
+        "total_estimated": { "type": "number", "minimum": 0 },
+        "by_type": { "type": "object", "additionalProperties": { "type": "number" } },
+        "currency": { "type": "string" }
+      }
+    }
+  }
+}

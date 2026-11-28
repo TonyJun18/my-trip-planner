@@ -1,0 +1,115 @@
+# ── my-trip-planner · 生产 Docker Compose（ECS + 阿里云 ACR）───────────────
+#
+# 与仓库根的 docker-compose.yml（开发/演示版）的区别（勿混用）：
+#   1. backend / frontend 只 **拉取** 镜像（image:），不在服务器上 build；
+#      镜像由 GitHub Actions 构建后推送到 ACR，tag = 提交 SHA 前 12 位。
+#   2. db **不暴露端口**（开发版暴露 5433 便于本机调试）。
+#   3. frontend 只绑 **127.0.0.1:8080**：公网 80/443 由宝塔面板的站点占用并由它管
+#      证书，公网流量走「宝塔站点 → 反代 127.0.0.1:8080」。若这里绑 0.0.0.0:8080，
+#      等于绕过 HTTPS 把应用直接挂到公网（且会和宝塔抢端口）。
+#   4. alembic 迁移 **不在容器启动时执行**：本文件的 backend 覆盖了镜像里的默认 CMD
+#      （镜像 CMD 是 `alembic upgrade head && uvicorn`，那是给开发版一键 up 用的）。
+#      迁移由 deploy/deploy.sh 在切换流量 **之前** 用一次性容器显式执行
+#      （`docker compose run --rm --no-deps -T backend ... alembic upgrade head`），
+#      失败即中止、线上继续跑旧版本。—— 这样「迁移失败」永远不会变成「线上半新半旧」。
+#
+# 用法（目录 = 本文件所在目录，旁边放 .env）：
+#   docker compose -f docker-compose.prod.yml config -q       # 校验（.env 必填项齐全才通过）
+#   docker compose -f docker-compose.prod.yml up -d           # 手动起全栈
+#   docker compose -f docker-compose.prod.yml logs -f backend # 看日志
+# 正常发布不要手动 up，用 ./deploy.sh <tag>（带健康检查 + 自动回滚）。
+#
+# 所有可变项都走 ${VAR}，值放在服务器上的 .env（不入库，模板见 .env.prod.example）。
+
+name: my-trip-planner
+
+# 日志轮转：json-file 默认不限大小，长期运行会塞满磁盘（ECS 系统盘通常只有 40G）
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ── 数据库：数据在 named volume，不对外暴露端口 ──────────────────────
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    stop_grace_period: 60s            # 给 postgres 时间正常关库，避免下次启动重放 WAL
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 必须在 .env 中设置}
+      POSTGRES_DB: ${POSTGRES_DB:-my_trip_planner}
+      TZ: ${TZ:-Asia/Shanghai}
+      PGTZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-my_trip_planner}
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    # 注意：此处刻意没有 ports。5432 只在 compose 网络内可达（backend 用服务名 db）。
+
+  # ── 后端：FastAPI + uvicorn 单进程（内存任务队列，不能多副本）────────────
+  backend:
+    image: ${IMAGE_REGISTRY:?IMAGE_REGISTRY 必填（ACR 实例地址）}/${IMAGE_NAMESPACE:?IMAGE_NAMESPACE 必填（ACR 命名空间）}/my-trip-planner-backend:${IMAGE_TAG:?IMAGE_TAG 必填（发布用的镜像 tag）}
+    restart: unless-stopped
+    logging: *default-logging
+    stop_grace_period: 30s            # uvicorn 优雅退出，等在途请求结束
+    env_file:
+      # 可选 LLM / 地图 / 搜索 key 都在 .env 里；缺失不影响启动（规划功能会明确报错）
+      - path: .env
+        required: false
+    environment:
+      ENV: prod
+      DEBUG: "false"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      HOST: 0.0.0.0
+      PORT: "8090"
+      TZ: ${TZ:-Asia/Shanghai}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 必须在 .env 中设置}@db:5432/${POSTGRES_DB:-my_trip_planner}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET 必须在 .env 中设置（openssl rand -hex 32）}
+      # CORS 白名单必须写真实域名（JSON 数组字符串）。宝塔反代时浏览器 Origin 是公网域名。
+      CORS_ORIGINS: '${CORS_ORIGINS:-["http://127.0.0.1:8080"]}'
+      # 生产环境禁止启动时 create_all：alembic 是唯一的 schema 演进路径。
+      # 该开关由「部署基座」卡在后端实现（app 启动处读取）；未实现前此变量无副作用。
+      AUTO_CREATE_ALL: ${AUTO_CREATE_ALL:-false}
+      # 可选：单进程内存队列 / 小红书发布通道等按需覆盖
+      XHS_PUBLISH_MODE: ${XHS_PUBLISH_MODE:-manual}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8090/api/v1/health',timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    # 覆盖镜像内置 CMD（镜像会先跑 alembic）：生产只起 uvicorn，迁移交给 deploy.sh。
+    command: ["sh", "-c", "exec .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8090"]
+    # 注意：此处刻意没有 ports。backend:8090 只由同网络内的 frontend(nginx) 反代。
+
+  # ── 前端：nginx 托管 SPA + 反代 /api 与 /ws 到 backend ────────────────
+  frontend:
+    image: ${IMAGE_REGISTRY:?IMAGE_REGISTRY 必填（ACR 实例地址）}/${IMAGE_NAMESPACE:?IMAGE_NAMESPACE 必填（ACR 命名空间）}/my-trip-planner-frontend:${IMAGE_TAG:?IMAGE_TAG 必填（发布用的镜像 tag）}
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # 只监听回环地址：公网入口是宝塔站点（80/443 + 证书）→ 反代到这里
+      - "127.0.0.1:8080:80"
+
+volumes:
+  pgdata:
+    # 项目名已固定为 my-trip-planner，实际卷名 my-trip-planner_pgdata（重命名=丢数据，勿改）

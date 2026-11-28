@@ -1,0 +1,166 @@
+name: CI
+
+# 合并前质量门：只校验「这一版能不能进 main」——单元/集成测试、前端构建、compose 与镜像可构建。
+# 部署（CD）由另一张卡的 deploy.yml 负责；本文件不推送镜像、不写任何环境、不含任何密钥。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # 刻意不监听 nightly/* 与 feature 分支：夜间分支数量多、单轮约 10 分钟，
+  # 只在「进入 main」的路径上设卡，省 runner 额度。
+
+concurrency:
+  # 同一 ref（PR 为 refs/pull/N/merge）来了新提交就取消上一轮，
+  # 避免旧提交的失败结果把新提交的绿灯盖掉。
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # 全仓统一时区。本仓曾有「开发机本地 CST(UTC+8) vs 业务 UTC」双向错位造成的凌晨假失败
+  # （日期窗口 / TimeGate 营业时间边界用例在 UTC 零点前后跨天）：固定 TZ 让 runner 与开发机
+  # 同口径；与业务侧以 UTC 存储的差异由代码里的转换层负责，不靠 runner 的默认时区碰运气。
+  TZ: Asia/Shanghai
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  # ── 1. 后端：真实 Postgres + pytest ─────────────────────────────────────
+  backend:
+    name: backend · pytest
+    # 卡死保护（本地 1383 例约 2-3 分钟，留足冷启动与装依赖余量）
+    timeout-minutes: 25
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        # 与 docker-compose.yml 的 db 服务同镜像，健康判据同 pg_isready
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # 后端测试连真实 Postgres（conftest 里 TRUNCATE 清表，不能 mock 掉 DB）。
+      # 变量名与优先级来自 backend/tests/conftest.py:27-38：
+      #   conftest.py:28-29  TEST_DATABASE_URL 优先，直接当作测试库连接串
+      #   conftest.py:30-33  未设置时由 DATABASE_URL 换库名推导；两者都缺 → RuntimeError
+      # 这里两个都显式给：
+      #   - TEST_DATABASE_URL 决定 conftest 建/删哪个库（conftest.py:52-71 从它推导 /postgres
+      #     管理连接，session 开始 CREATE DATABASE、结束 DROP DATABASE ... WITH (FORCE)）；
+      #   - DATABASE_URL 兜底给 app/common/config.py:78 的 Settings.DATABASE_URL 与业务代码用。
+      # 库名带 _test 后缀，与开发库 my_trip_planner 区隔，服务容器是一次性的，随 runner 销毁。
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/my_trip_planner_test
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/my_trip_planner
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          # backend/pyproject.toml:4 requires-python = ">=3.13"
+          python-version: "3.13"
+
+      # 依赖以 uv 为准，不用 pip -r：backend/requirements.txt 是 0 字节空文件，
+      # 真清单在 backend/pyproject.toml:21-25 的 [dependency-groups].dev（pytest /
+      # pytest-asyncio / httpx）+ backend/uv.lock（--frozen 的可复现依据）。
+      - name: Setup uv（缓存挂 backend/uv.lock）
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.26"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: 安装后端依赖（含 dev 组）
+        working-directory: backend
+        run: uv sync --frozen --python 3.13
+
+      - name: pytest
+        working-directory: backend
+        # 必须先在 backend/ 下再跑：从仓库根跑会认错 rootdir → ModuleNotFoundError: No module named 'app'
+        run: .venv/bin/python -m pytest -q
+
+  # ── 2. 前端：vitest + build + i18n ──────────────────────────────────────
+  frontend:
+    name: frontend · vitest + build + i18n
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # package.json 当前无 engines 字段（见交付总结「前置缺口」），
+      # 版本取 frontend/Dockerfile 实际构建所用的 node:22-alpine。
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: npm ci
+        run: npm ci
+
+      # 以下三条与 frontend/package.json 的 scripts 一一对应：
+      #   test       → vitest run
+      #   build      → vite build
+      #   check:i18n → node scripts/check-i18n.mjs
+      - name: npm test（vitest）
+        run: npm test
+
+      - name: npm run build（vite）
+        run: npm run build
+
+      - name: npm run check:i18n
+        run: npm run check:i18n
+
+  # ── 3. Docker：compose 合法性 + 镜像可构建（不推送）─────────────────────
+  docker:
+    name: docker · compose 校验 + 镜像构建
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # 只做 schema 与变量插值校验，不启动服务：拦「compose 文件写坏/引用了不存在的键」
+      # 这类合并前就能发现的错，代价 1 秒。
+      - name: docker compose config -q
+        run: docker compose config -q
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 只构建不推送（push: false）：证明两个 Dockerfile 在干净容器里能构建出来。
+      # 缓存走 gha 后端（type=gha，actions cache，公开仓库免费），按服务分 scope 互不污染。
+      - name: 构建 backend 镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: false
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: 构建 frontend 镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: false
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend

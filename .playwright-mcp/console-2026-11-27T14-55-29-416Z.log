@@ -1,0 +1,19 @@
+[      30ms] [WARNING] Manifest: Enctype should be set to either application/x-www-form-urlencoded or multipart/form-data. It currently defaults to application/x-www-form-urlencoded @ http://localhost:5173/manifest.webmanifest:1
+[      82ms] [INFO] Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner. @ http://localhost:5173/trips/34c231ab-6980-44d1-a91a-fe9d8e7b9a25:1
+[     125ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "tripId". Expected String with value "undefined", got Undefined  
+  at <XhsNoteDialog model-value=false onUpdate:modelValue=fn trip-id=undefined  ... > 
+  at <TripDetailDialogs xhsNoteVisible=false importVisible=false trip=null  ... > 
+  at <TripDetailView id="34c231ab-6980-44d1-a91a-fe9d8e7b9a25" onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > > 
+  at <RouterView> 
+  at <ElMain class="app-main" > 
+  at <ElContainer class="app-shell" > 
+  at <ElConfigProvider locale= {name: zh-cn, el: Object} > 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-V5A4I7F5.js?v=ae921d8d:2278
+[     174ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "live". Expected Object, got Null  
+  at <TripDetailLiveToday live=null live-op="" type-emoji= {attraction: 🏞️, food: 🍜, hotel: 🏨, transport: 🚄}  ... > 
+  at <TripDetailView id="34c231ab-6980-44d1-a91a-fe9d8e7b9a25" onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <ElMain class="app-main" > 
+  at <ElContainer class="app-shell" > 
+  at <ElConfigProvider locale= {name: zh-cn, el: Object} > 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-V5A4I7F5.js?v=ae921d8d:2278
