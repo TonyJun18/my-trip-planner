@@ -37,18 +37,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
-    # 下面多处 ${{ env.ACR_REGISTRY }} / ${{ env.ACR_NAMESPACE }} 依赖这里的定义。
-    # 缺这段时它们会解析成空字符串：docker/login 收到空 registry 直接失败，
-    # build-push 的 tags 也会变成 "/my-trip-planner-backend:sha" 这种非法引用。
+    # ACR 实例地址与命名空间不是机密（公开可查的 endpoint），写成常量而非 secret：
+    # 之前放在 Secrets 里，一旦填错（例如填了未生效的实例专属域名）就会表现为
+    # 「登录失败但不知道错在哪」的哑失败。账号密码仍走 secrets。
     env:
-      ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
-      ACR_NAMESPACE: ${{ secrets.ACR_NAMESPACE }}
+      ACR_REGISTRY: registry.cn-hangzhou.aliyuncs.com
+      ACR_NAMESPACE: mytrip
 
     steps:
       - name: 校验必要 Secrets
         env:
-          ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
-          ACR_NAMESPACE: ${{ secrets.ACR_NAMESPACE }}
           ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
           ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -57,7 +55,7 @@ jobs:
           DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
         run: |
           missing=""
-          for key in ACR_REGISTRY ACR_NAMESPACE ACR_USERNAME ACR_PASSWORD \
+          for key in ACR_USERNAME ACR_PASSWORD \
                      DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_DIR; do
             if [ -z "${!key:-}" ]; then missing="$missing $key"; fi
           done
@@ -90,7 +88,7 @@ jobs:
           echo "TAG=${short}" >> "$GITHUB_ENV"
           echo "镜像 tag: ${short}"
 
-      - name: 登录阿里云 ACR（${{ secrets.ACR_REGISTRY }} / ${{ secrets.ACR_NAMESPACE }}）
+      - name: 登录阿里云 ACR（${{ env.ACR_REGISTRY }}）
         uses: docker/login-action@v3
         with:
           registry: ${{ env.ACR_REGISTRY }}
