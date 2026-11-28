@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agent.agents import run_planning_agents, set_plan_event_callback
 from app.common.config import settings
 from app.core.logging import get_logger
+from app.core.timeutil import business_today
 from app.i18n import normalize_locale
 from app.i18n.translations import t
 from app.models import PlanTask, Stop, Trip, TripDay, TripPlan
@@ -367,8 +368,8 @@ def _parse_date(value: Any) -> date | None:
 
 
 def _today() -> date:
-    """当前日期（UTC；避免 ruff DTZ011）。"""
-    return datetime.now(UTC).date()
+    """当前业务日期（UTC 口径，唯一来源见 ``app.core.timeutil``）。"""
+    return business_today()
 
 
 # ── 全局执行器（在 lifespan 中启动/停止） ─────────────────────

@@ -25,13 +25,14 @@
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError
 from app.core.logging import get_logger
+from app.core.timeutil import business_today
 from app.models import Stop, Trip, TripDay
 from app.services import revise_service
 
@@ -53,7 +54,7 @@ def trip_phase(trip: Trip, *, today: date | None = None) -> str:
     - 今天 < start_date → upcoming
     - 今天 > end_date → finished
     """
-    today = today or datetime.now(timezone.utc).date()
+    today = today or business_today()
     if today < trip.start_date:
         return "upcoming"
     if today > trip.end_date:
@@ -63,7 +64,7 @@ def trip_phase(trip: Trip, *, today: date | None = None) -> str:
 
 def today_day(trip: Trip, *, today: date | None = None) -> TripDay | None:
     """定位「今天」对应的 TripDay（按 day.date 匹配；无日期时按 day_number 推算）。"""
-    today = today or datetime.now(timezone.utc).date()
+    today = today or business_today()
     # 优先按日期精确匹配
     for day in trip.days:
         if day.date == today:
@@ -79,7 +80,7 @@ def today_day(trip: Trip, *, today: date | None = None) -> TripDay | None:
 
 def live_snapshot(trip: Trip, *, today: date | None = None) -> dict[str, Any]:
     """行中状态的只读快照（供 GET/live 与前端今日卡片）。"""
-    today = today or datetime.now(timezone.utc).date()
+    today = today or business_today()
     phase = trip_phase(trip, today=today)
     day = today_day(trip, today=today) if phase == "live" else None
 

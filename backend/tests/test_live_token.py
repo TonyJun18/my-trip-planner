@@ -8,7 +8,8 @@
 5. POST /edit/{token}/live/delay —— 免登录迟到顺延（日期 +1）
 6. 生命周期门禁：edit_token 被收回后 live 端点返回 404（与受邀编辑同语义）
 
-时区稳定性：monkeypatch live_service.datetime（固定 UTC 日期）。
+时区稳定性：monkeypatch ``app.core.timeutil.datetime``（固定 UTC 日期）——
+「业务今天」的唯一来源，见 ``app/core/timeutil.py``。
 """
 from __future__ import annotations
 
@@ -64,9 +65,9 @@ async def _make_live_trip_with_tokens(client, headers, *, start: date, end: date
 class TestShareTokenLiveReadonly:
     async def test_share_token_reads_live_snapshot(self, client, auth_user, monkeypatch):
         """只读分享令牌可看行中快照（无写端点，只读语义）。"""
-        from app.services import live_service
+        from app.core import timeutil
 
-        monkeypatch.setattr(live_service, "datetime", _FakeDatetime)
+        monkeypatch.setattr(timeutil, "datetime", _FakeDatetime)
         user_info, headers = auth_user
         _, share_token, _, _ = await _make_live_trip_with_tokens(
             client, headers, start=date(2026, 10, 14), end=date(2026, 10, 14))
@@ -80,9 +81,9 @@ class TestShareTokenLiveReadonly:
 
     async def test_share_token_rejected_for_write_ops(self, client, auth_user, monkeypatch):
         """分享令牌只有读：写端点（/edit/...）对其返回 404（令牌无效）。"""
-        from app.services import live_service
+        from app.core import timeutil
 
-        monkeypatch.setattr(live_service, "datetime", _FakeDatetime)
+        monkeypatch.setattr(timeutil, "datetime", _FakeDatetime)
         user_info, headers = auth_user
         _, share_token, _, (stop_a, _) = await _make_live_trip_with_tokens(
             client, headers, start=date(2026, 10, 14), end=date(2026, 10, 14))
@@ -97,9 +98,9 @@ class TestShareTokenLiveReadonly:
 class TestEditTokenLiveOps:
     async def test_edit_token_live_snapshot(self, client, auth_user, monkeypatch):
         """受邀编辑令牌可看行中快照。"""
-        from app.services import live_service
+        from app.core import timeutil
 
-        monkeypatch.setattr(live_service, "datetime", _FakeDatetime)
+        monkeypatch.setattr(timeutil, "datetime", _FakeDatetime)
         user_info, headers = auth_user
         _, _, edit_token, _ = await _make_live_trip_with_tokens(
             client, headers, start=date(2026, 10, 14), end=date(2026, 10, 14))
@@ -110,9 +111,9 @@ class TestEditTokenLiveOps:
 
     async def test_edit_token_check_and_skip_and_delay(self, client, auth_user, monkeypatch, db_session):
         """免登录打卡 → 跳过 → 迟到顺延 全流程（结果与 owner 版一致）。"""
-        from app.services import live_service
+        from app.core import timeutil
 
-        monkeypatch.setattr(live_service, "datetime", _FakeDatetime)
+        monkeypatch.setattr(timeutil, "datetime", _FakeDatetime)
         user_info, headers = auth_user
         trip_id, _, edit_token, (stop_a, stop_b) = await _make_live_trip_with_tokens(
             client, headers, start=date(2026, 10, 14), end=date(2026, 10, 14))
@@ -147,9 +148,9 @@ class TestEditTokenLiveOps:
 
     async def test_edit_token_revoked_returns_404(self, client, auth_user, monkeypatch):
         """edit_token 被 owner 收回后，行中端点返回 404（与受邀编辑同语义）。"""
-        from app.services import live_service
+        from app.core import timeutil
 
-        monkeypatch.setattr(live_service, "datetime", _FakeDatetime)
+        monkeypatch.setattr(timeutil, "datetime", _FakeDatetime)
         user_info, headers = auth_user
         trip_id, _, edit_token, (stop_a, _) = await _make_live_trip_with_tokens(
             client, headers, start=date(2026, 10, 14), end=date(2026, 10, 14))

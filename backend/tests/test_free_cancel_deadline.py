@@ -14,6 +14,7 @@ from datetime import date, timedelta
 import pytest
 from sqlalchemy import select
 
+from app.core.timeutil import business_today
 from app.models import TripBooking, TripEvent
 
 
@@ -79,7 +80,9 @@ async def test_booking_list_cancel_deadline_days(client, auth_user):
     _, headers = auth_user
     trip_id = await _create_trip(client, headers)
 
-    future = (date.today() + timedelta(days=3)).isoformat()
+    # 截止日必须锚在**业务今天**（UTC 口径）：端点用 business_today() 算倒计时，
+    # 用裸 date.today()（本机本地日）会在 CST 00:00–08:00 差一天 → 假失败 4/2 != 3。
+    future = (business_today() + timedelta(days=3)).isoformat()
     await client.post(
         f"/api/v1/trips/{trip_id}/bookings",
         json={
@@ -198,7 +201,7 @@ async def test_booking_confirm_emits_event_no_warning(client, auth_user, db_sess
             "title": "A酒店",
             "status": "pending",
             "reference": "plan.generated",
-            "free_cancel_deadline": (date.today() + timedelta(days=3)).isoformat(),
+            "free_cancel_deadline": (business_today() + timedelta(days=3)).isoformat(),
         },
         headers=headers,
     )

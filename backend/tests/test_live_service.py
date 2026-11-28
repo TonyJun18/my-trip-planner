@@ -10,7 +10,8 @@
 7. API 端到端（GET /live、POST check / skip / delay、非 live 400）
 
 时区稳定性：service 层测试显式传 today；API 端到端 monkeypatch
-live_service.datetime（固定 UTC 日期），任何时刻跑都不 flaky。
+``app.core.timeutil.datetime``（固定 UTC 日期——「业务今天」的唯一来源），
+任何时刻跑都不 flaky。
 """
 from __future__ import annotations
 
@@ -252,7 +253,7 @@ class TestDelayToday:
 
 
 # ── 7. API 端到端 ───────────────────────────────────────────────
-# 固定「今天」：monkeypatch live_service.datetime，避免时区/时间 flaky。
+# 固定「今天」：monkeypatch app.core.timeutil.datetime，避免时区/时间 flaky。
 class _FakeDatetime(datetime):
     @classmethod
     def now(cls, tz=None):
@@ -288,9 +289,9 @@ async def _make_live_trip_api(client, headers, *, start: date, end: date):
 class TestLiveAPI:
     async def test_get_live_upcoming(self, client, auth_user, db_session, monkeypatch):
         """未开始行程：GET /live 返回 phase=upcoming，不报错。"""
-        from app.services import live_service
+        from app.core import timeutil
 
-        monkeypatch.setattr(live_service, "datetime", _FakeDatetime)
+        monkeypatch.setattr(timeutil, "datetime", _FakeDatetime)
         user_info, headers = auth_user
         trip_id, _ = await _make_live_trip_api(
             client, headers, start=date(2026, 10, 20), end=date(2026, 10, 22))
@@ -302,9 +303,9 @@ class TestLiveAPI:
 
     async def test_check_skip_delay_flow(self, client, auth_user, db_session, monkeypatch):
         """行中行程：打卡 → 跳过 → 顺延 全流程。"""
-        from app.services import live_service
+        from app.core import timeutil
 
-        monkeypatch.setattr(live_service, "datetime", _FakeDatetime)
+        monkeypatch.setattr(timeutil, "datetime", _FakeDatetime)
         user_info, headers = auth_user
         trip_id, (stop_a, stop_b) = await _make_live_trip_api(
             client, headers, start=date(2026, 10, 14), end=date(2026, 10, 14))
@@ -337,9 +338,9 @@ class TestLiveAPI:
 
     async def test_operation_rejected_when_upcoming(self, client, auth_user, db_session, monkeypatch):
         """未开始行程：POST check 返回 400 trip_not_live。"""
-        from app.services import live_service
+        from app.core import timeutil
 
-        monkeypatch.setattr(live_service, "datetime", _FakeDatetime)
+        monkeypatch.setattr(timeutil, "datetime", _FakeDatetime)
         user_info, headers = auth_user
         trip_id, (stop_a, _) = await _make_live_trip_api(
             client, headers, start=date(2026, 10, 20), end=date(2026, 10, 22))

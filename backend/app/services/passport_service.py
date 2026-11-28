@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.timeutil import business_today
 from app.models import Trip, TripBooking, TripEvent, TripPassport
 from app.services.live_service import trip_phase
 
@@ -142,7 +143,7 @@ def _rule_hotel_stayer(bookings: list[TripBooking]) -> bool:
 
 def _rule_early_bird(trip: Trip, events: list[TripEvent]) -> bool:
     """行程开始前进过 3+ 次修订。"""
-    today = datetime.now(timezone.utc).date()
+    today = business_today()
     if trip.start_date > today:
         revise_count = sum(1 for e in events if e.event_type == "revise")
         return revise_count >= 3

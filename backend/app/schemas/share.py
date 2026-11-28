@@ -159,6 +159,10 @@ class SharedTripOut(TripOut):
 
     注意字段名用 budget_summary：TripOut.budget 是「用户设定的预算金额」，
     二者不能同名冲突，且分享页两处都需要。
+
+    `settings`（per-trip 模块开关四键）**继承自 TripOut**（share-settings-parity）——
+    分享视角与所有者视角口径一致，同伴页据此隐藏已关闭模块；缺省全开由
+    `TripOut._normalize_trip_settings` 统一归一化，本类不做二次处理。
     """
 
     budget_summary: TripBudgetOut = Field(default_factory=TripBudgetOut)

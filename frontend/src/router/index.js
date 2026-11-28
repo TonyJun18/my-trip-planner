@@ -19,6 +19,8 @@ const routes = [
   // 需登录（分享落地 → 预填导入）；未登录由守卫转 /login 并在登录后 redirect 回本页。
   { path: '/share-target', name: 'share-target', component: () => import('@/views/ShareTargetView.vue') },
   { path: '/favorites', name: 'favorites', component: () => import('@/views/FavoritesView.vue') },
+  // 需人工复核的行程（escalation-review）：只读评审队列；无 meta.public → 守卫跳登录并回跳
+  { path: '/escalations', name: 'escalations', component: () => import('@/views/EscalationsView.vue') },
   {
     path: '/trips/:id',
     name: 'trip-detail',
