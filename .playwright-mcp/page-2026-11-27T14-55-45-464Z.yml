@@ -1,0 +1,37 @@
+- generic [ref=f10e3]:
+  - generic [ref=f10e4]:
+    - generic [ref=f10e5] [cursor=pointer]:
+      - generic [ref=f10e10]: TripMate
+      - generic [ref=f10e11]: AI Trip Planner
+    - generic [ref=f10e12]:
+      - button "My Trips" [ref=f10e13] [cursor=pointer]
+      - button "AI Assistant" [ref=f10e14] [cursor=pointer]
+      - button "Gallery" [ref=f10e19] [cursor=pointer]
+      - button "🖼️ Frame Store" [ref=f10e20] [cursor=pointer]
+      - button "Plan with AI" [ref=f10e21] [cursor=pointer]
+      - button "验 验收员" [ref=f10e26] [cursor=pointer]:
+        - generic [ref=f10e27]: 验
+        - generic [ref=f10e28]: 验收员
+      - button "English" [ref=f10e33] [cursor=pointer]
+  - main [ref=f10e41]:
+    - generic [ref=f10e42]:
+      - generic [ref=f10e43]:
+        - generic [ref=f10e44]:
+          - heading "Review queue" [level=2] [ref=f10e45]
+          - paragraph [ref=f10e46]: Trips whose quality AI could not confirm — a read-only list; nothing contacts anyone automatically
+        - generic [ref=f10e49] [cursor=pointer]:
+          - generic:
+            - combobox [ref=f10e51]
+            - generic [ref=f10e52]: Filter by reason
+      - alert [ref=f10e57]:
+        - generic [ref=f10e61]: "Self-hosted feature: this queue is read-only. Nothing contacts anyone automatically and no trip is modified."
+  - generic [ref=f10e69]:
+    - generic [ref=f10e70]: TripMate · AI Trip Planner
+    - generic [ref=f10e71]: ·
+    - generic [ref=f10e72]: Ready for your next journey
+  - dialog "install prompt" [ref=f10e73]:
+    - generic [ref=f10e78]:
+      - generic [ref=f10e79]: Install TripMate on your device
+      - generic [ref=f10e80]: One-tap install — open your trips anytime, even offline
+    - button "Install" [ref=f10e81] [cursor=pointer]
+    - button "dismiss" [ref=f10e82] [cursor=pointer]

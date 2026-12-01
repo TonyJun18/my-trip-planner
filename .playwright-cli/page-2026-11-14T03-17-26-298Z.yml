@@ -1,0 +1,45 @@
+- generic [active] [ref=f12e1]:
+  - generic [ref=f12e3]:
+    - generic [ref=f12e4]:
+      - generic [ref=f12e5] [cursor=pointer]:
+        - generic [ref=f12e10]: 随行
+        - generic [ref=f12e11]: AI 旅行规划
+      - generic [ref=f12e12]:
+        - button "我的行程" [ref=f12e71] [cursor=pointer]
+        - button "AI 助手" [ref=f12e72] [cursor=pointer]
+        - button "灵感画廊" [ref=f12e77] [cursor=pointer]
+        - button "🖼️ 相框商店" [ref=f12e78] [cursor=pointer]
+        - button "AI 规划行程" [ref=f12e79] [cursor=pointer]
+        - button "T timeline-verify-20261114" [ref=f12e84] [cursor=pointer]:
+          - generic [ref=f12e85]: T
+          - generic [ref=f12e86]: timeline-verify-20261114
+        - button "中文" [ref=f12e17] [cursor=pointer]
+    - main [ref=f12e25]:
+      - generic [ref=f12e90]:
+        - generic [ref=f12e91]:
+          - generic [ref=f12e92]:
+            - heading "我的行程" [level=2] [ref=f12e93]
+            - paragraph [ref=f12e94]: 每一段旅程，都值得被记住。继续探索或开启新计划 ↓
+          - generic [ref=f12e95]:
+            - button "AI 规划新行程" [ref=f12e96] [cursor=pointer]
+            - button "更多" [ref=f12e101] [cursor=pointer]
+        - article [ref=f12e107] [cursor=pointer]:
+          - generic [ref=f12e108]:
+            - generic [aria-hidden]: 上
+            - generic [ref=f12e109]: 上海
+            - generic [ref=f12e110]: 草稿
+          - generic [ref=f12e111]:
+            - heading "时间轴验证行程" [level=3] [ref=f12e112]
+            - generic [ref=f12e113]:
+              - generic [ref=f12e114]: 2026-11-20 ~ 2026-11-21
+              - generic [ref=f12e118]: 2 人
+              - generic [ref=f12e122]: 2 天
+            - generic [ref=f12e128]:
+              - generic [ref=f12e129]: ¥2000
+              - button "删除" [ref=f12e131]
+    - generic [ref=f12e27]:
+      - generic [ref=f12e28]: 随行 · AI 旅行规划
+      - generic [ref=f12e29]: ·
+      - generic [ref=f12e30]: 为你的每一次出发，准备好一切
+  - alert [ref=f12e133]:
+    - paragraph [ref=f12e137]: 欢迎回来！

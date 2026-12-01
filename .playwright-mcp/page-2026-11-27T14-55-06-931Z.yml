@@ -1,0 +1,62 @@
+- generic [ref=f4e1]:
+  - generic [ref=f4e3]:
+    - generic [ref=f4e4]:
+      - generic [ref=f4e5] [cursor=pointer]:
+        - generic [ref=f4e10]: 随行
+        - generic [ref=f4e11]: AI 旅行规划
+      - generic [ref=f4e12]:
+        - button "我的行程" [ref=f4e13] [cursor=pointer]
+        - button "AI 助手" [ref=f4e14] [cursor=pointer]
+        - button "灵感画廊" [ref=f4e19] [cursor=pointer]
+        - button "🖼️ 相框商店" [ref=f4e20] [cursor=pointer]
+        - button "AI 规划行程" [ref=f4e21] [cursor=pointer]
+        - button "验 验收员" [ref=f4e26] [cursor=pointer]:
+          - generic [ref=f4e27]: 验
+          - generic [ref=f4e28]: 验收员
+        - button "中文" [ref=f4e33] [cursor=pointer]
+    - main [ref=f4e41]:
+      - generic [ref=f4e42]:
+        - generic [ref=f4e43]:
+          - generic [ref=f4e44]:
+            - heading "评审队列" [level=2] [ref=f4e45]
+            - paragraph [ref=f4e46]: AI 未能确认质量的行程 — 只读清单，系统不会自动找人
+          - generic [ref=f4e49] [cursor=pointer]:
+            - generic:
+              - combobox [expanded] [active] [ref=f4e51]
+              - generic [ref=f4e52]: 按原因筛选
+        - alert [ref=f4e57]:
+          - generic [ref=f4e61]: 自托管功能：队列只读，系统不会自动联系任何人，也不会改动行程。
+        - article [ref=f4e86]:
+          - generic [ref=f4e87]:
+            - generic [ref=f4e88]: 杭州低置信三日（需复核验收）
+            - generic [ref=f4e89]: 置信度偏低
+            - generic [ref=f4e93]: AI 评分 66/100
+          - generic [ref=f4e94]:
+            - generic [ref=f4e95]: 杭州
+            - generic [ref=f4e96]: 2026-12-05 → 2026-12-07
+            - generic [ref=f4e97]: 触发于 2026-11-27 22:45
+          - paragraph [ref=f4e98]: 整体节奏偏紧，第 2 天过载，建议压缩站点。
+          - generic [ref=f4e99]:
+            - text: 问题（3 条）
+            - list [ref=f4e100]:
+              - listitem [ref=f4e101]: 第 2 天安排 6 个站点，超出单日承载
+              - listitem [ref=f4e102]: 午餐时段被景点挤占
+              - listitem [ref=f4e103]: 返程当日仍排了 2 个景点
+          - button "打开行程" [ref=f4e105] [cursor=pointer]
+    - generic [ref=f4e69]:
+      - generic [ref=f4e70]: 随行 · AI 旅行规划
+      - generic [ref=f4e71]: ·
+      - generic [ref=f4e72]: 为你的每一次出发，准备好一切
+    - dialog "install prompt" [ref=f4e73]:
+      - generic [ref=f4e78]:
+        - generic [ref=f4e79]: 安装「随行」到桌面
+        - generic [ref=f4e80]: 一键安装，随时打开规划行程，弱网也能查看离线行程
+      - button "安装" [ref=f4e81] [cursor=pointer]
+      - button "dismiss" [ref=f4e82] [cursor=pointer]
+  - tooltip [ref=f4e110]:
+    - listbox [ref=f4e114]:
+      - option "全部原因" [selected] [ref=f4e115] [cursor=pointer]
+      - option "评审未走完即定稿" [ref=f4e116] [cursor=pointer]
+      - option "AI 评审未通过" [ref=f4e117] [cursor=pointer]
+      - option "置信度偏低" [ref=f4e118] [cursor=pointer]
+      - option "评审服务降级" [ref=f4e119] [cursor=pointer]

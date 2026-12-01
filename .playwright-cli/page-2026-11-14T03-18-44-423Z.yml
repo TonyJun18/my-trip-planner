@@ -1,0 +1,279 @@
+- generic [ref=f14e3]:
+  - generic [ref=f14e4]:
+    - generic [ref=f14e5] [cursor=pointer]:
+      - generic [ref=f14e10]: 随行
+      - generic [ref=f14e11]: AI 旅行规划
+    - generic [ref=f14e12]:
+      - button "我的行程" [ref=f14e13] [cursor=pointer]
+      - button "AI 助手" [ref=f14e14] [cursor=pointer]
+      - button "灵感画廊" [ref=f14e19] [cursor=pointer]
+      - button "🖼️ 相框商店" [ref=f14e20] [cursor=pointer]
+      - button "AI 规划行程" [ref=f14e21] [cursor=pointer]
+      - button "T timeline-verify-20261114" [ref=f14e26] [cursor=pointer]:
+        - generic [ref=f14e27]: T
+        - generic [ref=f14e28]: timeline-verify-20261114
+      - button "中文" [ref=f14e33] [cursor=pointer]
+  - main [ref=f14e41]:
+    - generic [ref=f14e47]:
+      - generic [ref=f14e49]:
+        - button "我的行程" [ref=f14e50] [cursor=pointer]
+        - generic [aria-hidden] [ref=f14e54]: 上
+        - generic [ref=f14e55]:
+          - generic [ref=f14e56]:
+            - heading "时间轴验证行程" [level=1] [ref=f14e57]
+            - button "草稿" [ref=f14e59] [cursor=pointer]
+          - generic [ref=f14e64]:
+            - generic [ref=f14e65]: 上海
+            - generic [ref=f14e70]: ·
+            - generic [ref=f14e71]: 2026-11-20 → 2026-11-21
+            - generic [ref=f14e75]: ·
+            - generic [ref=f14e76]: 2 人
+            - generic [ref=f14e80]: ·
+            - generic [ref=f14e81]: 杭州出发
+            - generic [ref=f14e85]: ·
+            - generic [ref=f14e86]: ¥2000
+            - generic [ref=f14e92]: ·
+            - generic [ref=f14e93]: 休闲旅游
+        - generic [ref=f14e97]:
+          - button "编辑基本信息" [ref=f14e98] [cursor=pointer]
+          - button "问 AI" [ref=f14e104] [cursor=pointer]
+          - button "分享行程" [ref=f14e111] [cursor=pointer]
+          - button "更多" [ref=f14e118] [cursor=pointer]
+      - generic [ref=f14e123]:
+        - generic [ref=f14e124]:
+          - generic [ref=f14e126]:
+            - generic [ref=f14e127]:
+              - generic [ref=f14e128]:
+                - generic [ref=f14e129]: 预算
+                - generic [ref=f14e130]: ¥2,000
+              - generic [ref=f14e131]:
+                - generic [ref=f14e132]: 预计
+                - generic [ref=f14e133]: ¥715
+              - generic [ref=f14e134]: 人均 ¥358
+            - generic [ref=f14e135]:
+              - generic [ref=f14e136]: 36%
+              - button "预算口径" [ref=f14e137] [cursor=pointer]
+          - generic [ref=f14e141]:
+            - generic [ref=f14e142]:
+              - generic [ref=f14e143]: 行程地图
+              - generic [ref=f14e148]: 桌面端可拖动标记调整位置
+            - generic [ref=f14e149]:
+              - generic:
+                - generic:
+                  - img:
+                    - generic:
+                      - generic [ref=f14e150] [cursor=pointer]
+                      - generic [ref=f14e151] [cursor=pointer]
+                - generic:
+                  - button "1" [ref=f14e152] [cursor=pointer]
+                  - button "2" [ref=f14e154] [cursor=pointer]
+                  - button "3" [ref=f14e156] [cursor=pointer]
+                  - button "4" [ref=f14e158] [cursor=pointer]
+                  - button "5" [ref=f14e160] [cursor=pointer]
+                  - button "6" [ref=f14e162] [cursor=pointer]
+                  - button "7" [ref=f14e164] [cursor=pointer]
+              - generic [ref=f14e166]:
+                - button "Zoom in" [ref=f14e167] [cursor=pointer]: +
+                - button "Zoom out" [ref=f14e168] [cursor=pointer]: −
+          - generic [ref=f14e170]:
+            - generic [ref=f14e171]:
+              - generic [ref=f14e172]: AI 调整行程
+              - generic [ref=f14e176]: 用一句话告诉 AI 你想怎么改
+            - generic [ref=f14e177]:
+              - textbox "例如：第三天太赶了，西湖只留半天，晚上加个知味观" [ref=f14e180]
+              - button "调整" [ref=f14e182] [cursor=pointer]
+          - generic [ref=f14e187]:
+            - generic [ref=f14e188]: 行程大纲
+            - generic [ref=f14e192]: 2 天 · 7 站
+            - generic [ref=f14e193]:
+              - button "添加日程" [ref=f14e194] [cursor=pointer]
+              - button "按日期生成日程" [ref=f14e198] [cursor=pointer]
+              - button "展开全部日程" [ref=f14e202] [cursor=pointer]
+          - generic [ref=f14e203]:
+            - generic [ref=f14e204]:
+              - button "D1 2026-11-20 09:00 → 17:03 自由探索" [expanded] [ref=f14e205] [cursor=pointer]:
+                - generic [ref=f14e206]: D1
+                - generic [ref=f14e207]:
+                  - generic [ref=f14e208]: 2026-11-20
+                  - generic [ref=f14e210]: 09:00 → 17:03
+                  - generic [ref=f14e216]: 自由探索
+              - generic [ref=f14e220]:
+                - button "在地图中聚焦这一天" [ref=f14e221] [cursor=pointer]
+                - button "优化顺序" [ref=f14e227] [cursor=pointer]
+                - button "+ 添加站点" [ref=f14e232] [cursor=pointer]
+                - button "日程操作" [ref=f14e235] [cursor=pointer]
+            - generic [ref=f14e241]:
+              - generic [ref=f14e242]:
+                - generic [ref=f14e243]: "1"
+                - generic [ref=f14e246]:
+                  - generic [ref=f14e247]:
+                    - generic [ref=f14e248] [cursor=pointer]: 人民广场
+                    - generic [ref=f14e249]:
+                      - generic [ref=f14e250]:
+                        - button "下移" [ref=f14e251] [cursor=pointer]
+                        - button "编辑" [ref=f14e256] [cursor=pointer]
+                        - button "站点操作" [ref=f14e262] [cursor=pointer]
+                      - generic [ref=f14e267]: 🏞️ 景点
+                  - generic [ref=f14e269]:
+                    - generic [ref=f14e270]: 09:00–13:00
+                    - generic [ref=f14e276]: ¥40
+                    - generic [ref=f14e282]: 240 分钟
+              - generic [ref=f14e288]:
+                - generic [ref=f14e289]: "2"
+                - generic [ref=f14e292]:
+                  - generic [ref=f14e293]: 🚶 段间约 2 分钟
+                  - generic [ref=f14e294]:
+                    - generic [ref=f14e295] [cursor=pointer]: 豫园
+                    - generic [ref=f14e296]:
+                      - generic [ref=f14e297]:
+                        - button "上移" [ref=f14e298] [cursor=pointer]
+                        - button "下移" [ref=f14e303] [cursor=pointer]
+                        - button "编辑" [ref=f14e308] [cursor=pointer]
+                        - button "站点操作" [ref=f14e314] [cursor=pointer]
+                      - generic [ref=f14e319]: 🏞️ 景点
+                  - generic [ref=f14e321]:
+                    - generic [ref=f14e322]: 13:02–15:32
+                    - generic [ref=f14e328]: ¥80
+                    - generic [ref=f14e334]: 150 分钟
+              - generic [ref=f14e340]:
+                - generic [ref=f14e341]: "3"
+                - generic [ref=f14e343]:
+                  - generic [ref=f14e344]: 🚶 段间约 1 分钟
+                  - generic [ref=f14e345]:
+                    - generic [ref=f14e346] [cursor=pointer]: 外滩
+                    - generic [ref=f14e347]:
+                      - generic [ref=f14e348]:
+                        - button "上移" [ref=f14e349] [cursor=pointer]
+                        - button "编辑" [ref=f14e354] [cursor=pointer]
+                        - button "站点操作" [ref=f14e360] [cursor=pointer]
+                      - generic [ref=f14e365]: 🏞️ 景点
+                  - generic [ref=f14e367]:
+                    - generic [ref=f14e368]: 15:33–17:03
+                    - generic [ref=f14e374]: ¥0
+                    - generic [ref=f14e380]: 90 分钟
+          - generic [ref=f14e387]:
+            - button "D2 2026-11-21 4 站 · ¥595 · 15h30m · 超出一天 自由探索" [ref=f14e388] [cursor=pointer]:
+              - generic [ref=f14e389]: D2
+              - generic [ref=f14e390]:
+                - generic [ref=f14e391]:
+                  - generic [ref=f14e392]: 2026-11-21
+                  - generic [ref=f14e393]: 4 站 · ¥595 · 15h30m · 超出一天
+                - generic [ref=f14e394]: 自由探索
+            - generic [ref=f14e398]:
+              - button "在地图中聚焦这一天" [ref=f14e399] [cursor=pointer]
+              - button "优化顺序" [ref=f14e405] [cursor=pointer]
+              - button "+ 添加站点" [ref=f14e410] [cursor=pointer]
+              - button "日程操作" [ref=f14e413] [cursor=pointer]
+          - generic [ref=f14e418]:
+            - tablist "工具" [ref=f14e420]:
+              - generic [ref=f14e421]: 规划
+              - button "全部工具" [ref=f14e426] [cursor=pointer]
+            - generic [ref=f14e431]:
+              - button "行程质检报告" [ref=f14e435] [cursor=pointer]
+              - button "住宿推荐" [ref=f14e444] [cursor=pointer]
+        - generic [ref=f14e451]:
+          - generic [ref=f14e452]:
+            - generic [ref=f14e453]:
+              - generic [ref=f14e454]: 预算明细
+              - generic [ref=f14e455]: 36%
+            - generic [ref=f14e456]:
+              - generic [ref=f14e458]:
+                - generic [ref=f14e459]: ¥715
+                - generic [ref=f14e460]: 已估算
+              - generic [ref=f14e461]:
+                - generic [ref=f14e462]:
+                  - generic [ref=f14e463]: 预算
+                  - generic [ref=f14e464]: ¥2000
+                - generic [ref=f14e465]:
+                  - generic [ref=f14e466]: 日均
+                  - generic [ref=f14e467]: ¥357.5
+                - generic [ref=f14e468]:
+                  - generic [ref=f14e469]: 人均
+                  - generic [ref=f14e470]: ¥357.5
+            - generic [ref=f14e471]:
+              - generic [ref=f14e472]:
+                - generic [ref=f14e474]: 景点
+                - generic [ref=f14e475]: ¥715
+              - generic [ref=f14e476]:
+                - generic [ref=f14e478]: 餐饮
+                - generic [ref=f14e479]: ¥0
+              - generic [ref=f14e480]:
+                - generic [ref=f14e482]: 住宿
+                - generic [ref=f14e483]: ¥0
+              - generic [ref=f14e484]:
+                - generic [ref=f14e486]: 往返交通
+                - generic [ref=f14e487]: ¥0
+            - generic "住宿按城市基准价估算" [ref=f14e488]: 预算口径
+          - generic [ref=f14e493]:
+            - generic [ref=f14e494]:
+              - generic [ref=f14e495]: 旅程追踪
+              - generic [ref=f14e496]: 未出发
+            - progressbar [ref=f14e499]:
+              - generic [ref=f14e502]: 0/6
+            - generic [ref=f14e503]:
+              - generic [ref=f14e504]:
+                - generic [ref=f14e505]: "0"
+                - generic [ref=f14e506]: 预订
+              - generic [ref=f14e507]:
+                - generic [ref=f14e508]: "0"
+                - generic [ref=f14e509]: 旅程护照
+            - generic [ref=f14e510]:
+              - generic "待打卡" [ref=f14e511]:
+                - generic [ref=f14e512]: D1
+                - generic [ref=f14e513]: 0/3
+              - generic "待打卡" [ref=f14e514]:
+                - generic [ref=f14e515]: D2
+                - generic [ref=f14e516]: 0/3
+      - generic [ref=f14e517]:
+        - generic [ref=f14e518]:
+          - generic [ref=f14e519]: 行程问答
+          - generic [ref=f14e524]: 只答行程里的结构化事实（时间/预算/评分/费用），查不到就说查不到
+        - generic [ref=f14e544]:
+          - generic [ref=f14e545]: 可答事实
+          - list [ref=f14e546]:
+            - listitem [ref=f14e547]:
+              - generic [ref=f14e548]: 人民广场
+              - emphasis [ref=f14e549]: 营业时间
+              - generic [ref=f14e550]: 预计 09:00-18:00（按同类景点惯例估算，以现场为准）
+              - emphasis [ref=f14e551]: 类目规则推断
+            - listitem [ref=f14e552]:
+              - generic [ref=f14e553]: 豫园
+              - emphasis [ref=f14e554]: 营业时间
+              - generic [ref=f14e555]: 预计 09:00-18:00（按同类景点惯例估算，以现场为准）
+              - emphasis [ref=f14e556]: 类目规则推断
+            - listitem [ref=f14e557]:
+              - generic [ref=f14e558]: 外滩
+              - emphasis [ref=f14e559]: 营业时间
+              - generic [ref=f14e560]: 预计 09:00-18:00（按同类景点惯例估算，以现场为准）
+              - emphasis [ref=f14e561]: 类目规则推断
+            - listitem [ref=f14e562]:
+              - generic [ref=f14e563]: 上海迪士尼乐园
+              - emphasis [ref=f14e564]: 营业时间
+              - generic [ref=f14e565]: 预计 09:00-18:00（按同类景点惯例估算，以现场为准）
+              - emphasis [ref=f14e566]: 类目规则推断
+            - listitem [ref=f14e567]:
+              - generic [ref=f14e568]: （交通占位）磁悬浮
+              - emphasis [ref=f14e569]: 营业时间
+              - generic [ref=f14e570]: 预计 09:00-18:00（按同类景点惯例估算，以现场为准）
+              - emphasis [ref=f14e571]: 类目规则推断
+            - listitem [ref=f14e572]:
+              - generic [ref=f14e573]: 陆家嘴夜景
+              - emphasis [ref=f14e574]: 营业时间
+              - generic [ref=f14e575]: 预计 09:00-18:00（按同类景点惯例估算，以现场为准）
+              - emphasis [ref=f14e576]: 类目规则推断
+          - paragraph [ref=f14e577]: 另有 8 项结构化字段缺失（查不到就不猜）
+        - generic [ref=f14e578]:
+          - generic [ref=f14e579]: 预算口径
+          - generic [ref=f14e580]: 预算 2000 CNY
+        - generic [ref=f14e583]:
+          - textbox "问点什么：比如「西湖几点关门」「预算还剩多少」" [ref=f14e585]
+          - button [disabled] [ref=f14e588]
+        - generic [ref=f14e593]:
+          - button "「XX」几点关门？" [ref=f14e594] [cursor=pointer]
+          - button "预算还剩多少？" [ref=f14e595] [cursor=pointer]
+          - button "行程有什么质检提示？" [ref=f14e596] [cursor=pointer]
+          - button "「XX」评分怎么样？" [ref=f14e597] [cursor=pointer]
+  - generic [ref=f14e43]:
+    - generic [ref=f14e44]: 随行 · AI 旅行规划
+    - generic [ref=f14e45]: ·
+    - generic [ref=f14e46]: 为你的每一次出发，准备好一切

@@ -1,0 +1,56 @@
+[     420ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "tripId". Expected String with value "undefined", got Undefined  
+  at <XhsNoteDialog model-value=false onUpdate:modelValue=fn trip-id=undefined  ... > 
+  at <TripDetailDialogs xhsNoteVisible=false importVisible=false trip=null  ... > 
+  at <TripDetailView id="f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc" onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > > 
+  at <RouterView> 
+  at <ElMain class="app-main" > 
+  at <ElContainer class="app-shell" > 
+  at <ElConfigProvider locale= {name: zh-cn, el: Object} > 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-V5A4I7F5.js?v=ae921d8d:2278
+[     495ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "live". Expected Object, got Null  
+  at <TripDetailLiveToday live=null live-op="" type-emoji= {attraction: 🏞️, food: 🍜, hotel: 🏨, transport: 🚄}  ... > 
+  at <TripDetailView id="f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc" onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <ElMain class="app-main" > 
+  at <ElContainer class="app-shell" > 
+  at <ElConfigProvider locale= {name: zh-cn, el: Object} > 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-V5A4I7F5.js?v=ae921d8d:2278
+[     657ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/api/v1/trips/f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc/plan:1
+[     669ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5173/api/v1/trips/f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc/plan-b:1
+[   61657ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "tripId". Expected String with value "undefined", got Undefined  
+  at <XhsNoteDialog model-value=false onUpdate:modelValue=fn trip-id=undefined  ... > 
+  at <TripDetailDialogs xhsNoteVisible=false importVisible=false trip=null  ... > 
+  at <TripDetailView id="f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc" onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > > 
+  at <RouterView> 
+  at <ElMain class="app-main" > 
+  at <ElContainer class="app-shell" > 
+  at <ElConfigProvider locale= {name: zh-cn, el: Object} > 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-V5A4I7F5.js?v=ae921d8d:2278
+[   61691ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "live". Expected Object, got Null  
+  at <TripDetailLiveToday live=null live-op="" type-emoji= {attraction: 🏞️, food: 🍜, hotel: 🏨, transport: 🚄}  ... > 
+  at <TripDetailView id="f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc" onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <ElMain class="app-main" > 
+  at <ElContainer class="app-shell" > 
+  at <ElConfigProvider locale= {name: zh-cn, el: Object} > 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-V5A4I7F5.js?v=ae921d8d:2278
+[   61799ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/api/v1/trips/f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc/plan:1
+[   61807ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5173/api/v1/trips/f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc/plan-b:1
+[   90616ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5173/api/v1/flags:1
+[   90618ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5173/api/v1/auth/me:1
+[   90667ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "tripId". Expected String with value "undefined", got Undefined  
+  at <XhsNoteDialog model-value=false onUpdate:modelValue=fn trip-id=undefined  ... > 
+  at <TripDetailDialogs xhsNoteVisible=false importVisible=false trip=null  ... > 
+  at <TripDetailView id="f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc" onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > > 
+  at <RouterView> 
+  at <ElMain class="app-main" > 
+  at <ElContainer class="app-shell" > 
+  at <ElConfigProvider locale= {name: zh-cn, el: Object} > 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-V5A4I7F5.js?v=ae921d8d:2278
+[   90670ms] [ERROR] WebSocket connection to 'ws://localhost:5173/ws/trips/f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc/collab?token=' failed: Connection closed before receiving a handshake response @ http://localhost:5173/src/api/modules/ws.js:76
+[   90671ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5173/api/v1/trips/f53a0d79-8f5c-4dd8-b9fe-e5840427f3bc:1
+[   90679ms] AxiosError: Request failed with status code 500
+    at settle (http://localhost:5173/node_modules/.vite/deps/axios.js?v=ae921d8d:1799:12)
+    at XMLHttpRequest.onloadend (http://localhost:5173/node_modules/.vite/deps/axios.js?v=ae921d8d:2329:7)
+[  164233ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:964
+[  164236ms] [ERROR] WebSocket connection to 'ws://localhost:5173/' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5173/@vite/client:1035

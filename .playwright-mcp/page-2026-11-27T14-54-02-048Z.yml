@@ -1,0 +1,67 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5] [cursor=pointer]:
+        - generic [ref=e10]: 随行
+        - generic [ref=e11]: AI 旅行规划
+      - generic [ref=e12]:
+        - button "我的行程" [ref=e71] [cursor=pointer]
+        - button "AI 助手" [ref=e72] [cursor=pointer]
+        - button "灵感画廊" [ref=e77] [cursor=pointer]
+        - button "🖼️ 相框商店" [ref=e78] [cursor=pointer]
+        - button "AI 规划行程" [ref=e79] [cursor=pointer]
+        - button "验 验收员" [ref=e84] [cursor=pointer]:
+          - generic [ref=e85]: 验
+          - generic [ref=e86]: 验收员
+        - button "中文" [ref=e17] [cursor=pointer]
+    - main [ref=e25]:
+      - generic [ref=e90]:
+        - generic [ref=e91]:
+          - generic [ref=e92]:
+            - heading "我的行程" [level=2] [ref=e93]
+            - paragraph [ref=e94]: 每一段旅程，都值得被记住。继续探索或开启新计划 ↓
+          - generic [ref=e95]:
+            - button "AI 规划新行程" [ref=e96] [cursor=pointer]
+            - button "更多" [ref=e101] [cursor=pointer]
+        - generic [ref=e106]:
+          - article [ref=e107] [cursor=pointer]:
+            - generic [ref=e108]:
+              - generic [aria-hidden]: 苏
+              - generic [ref=e109]: 苏州
+              - generic [ref=e110]: 草稿
+            - generic [ref=e111]:
+              - heading "苏州对照行程（应无徽标）" [level=3] [ref=e112]
+              - generic [ref=e113]:
+                - generic [ref=e114]: 2026-12-10 ~ 2026-12-12
+                - generic [ref=e118]: 1 人
+                - generic [ref=e122]: 0 天
+              - generic [ref=e128]:
+                - generic [ref=e129]: ¥2000
+                - button "删除" [ref=e131]
+          - article [ref=e133] [cursor=pointer]:
+            - generic [ref=e134]:
+              - generic [aria-hidden]: 杭
+              - generic [ref=e135]: 杭州
+              - generic [ref=e136]: 草稿
+              - generic "AI 评审置信度不足，建议人工过一眼" [ref=e137]: 需复核
+            - generic [ref=e141]:
+              - heading "杭州低置信三日（需复核验收）" [level=3] [ref=e142]
+              - generic [ref=e143]:
+                - generic [ref=e144]: 2026-12-05 ~ 2026-12-07
+                - generic [ref=e148]: 2 人
+                - generic [ref=e152]: 0 天
+              - generic [ref=e158]:
+                - generic [ref=e159]: ¥3000
+                - button "删除" [ref=e161]
+    - generic [ref=e67]:
+      - generic [ref=e68]: 随行 · AI 旅行规划
+      - generic [ref=e69]: ·
+      - generic [ref=e70]: 为你的每一次出发，准备好一切
+    - dialog "install prompt" [ref=e163]:
+      - generic [ref=e168]:
+        - generic [ref=e169]: 安装「随行」到桌面
+        - generic [ref=e170]: 一键安装，随时打开规划行程，弱网也能查看离线行程
+      - button "安装" [ref=e171] [cursor=pointer]
+      - button "dismiss" [ref=e172] [cursor=pointer]
+  - alert [ref=e176]:
+    - paragraph [ref=e180]: 欢迎回来！
