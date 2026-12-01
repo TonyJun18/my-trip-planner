@@ -1,5 +1,5 @@
 {
-  "night": "2026-11-29",
+  "night": "2026-11-30",
   "status": "completed_with_issues",
   "todo": [
     "competitive-analysis"
@@ -34,11 +34,19 @@
     "路径：任务书给定 ~/Desktop/my-agent/my-trip-planner 不存在，实际在 ~/Documents/my-agent/my-trip-planner（手册 §0 已登记 2026-11-06 迁移）；按手册路径执行。",
     "web_search 后端不稳定（Tavily keyless 限流/超时、Exa 超时；keenable/firecrawl 成功）；web_extract 待本轮尝试，多夜同款被环境拦截则记录。",
     "web_extract 本夜实测仍被环境拦截（Blocked: private or internal network address，与 11-18/11-20/11-22/11-23/11-26/11-27/11-28 多夜同款）：竞品分析仅基于 web_search 检索摘要（多轮 10+ 来源），未抓取任何原始页面；所有结论逐条标注来源，按手册铁律 8 外部内容仅作参考数据。",
-    "工作区遗留未跟踪文件（非本夜任务产物，不动不提交，留待用户 review）：.playwright-cli/、.playwright-mcp/。"
+    "工作区遗留未跟踪文件（非本夜任务产物，不动不提交，留待用户 review）：.playwright-cli/、.playwright-mcp/。",
+    "night-start 重建（2026-11-30 00:3x worker-1）：checkpoint 工作区版为完成态（night=2026-11-29、completed=[competitive-analysis]、current_index=1、分支 nightly/2026-11-29/0-competitive-analysis 未合并 main）≠ 今天 2026-11-30。按手册 §3 跨夜重建为 2026-11-30。",
+    "todo 提取：night-build-todo.md §1 可执行队列 0 条（task-launch-deploy 为 ### 标题格式、代码已完、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15~11-29 多夜同款先例）。",
+    "任务书给定路径 ~/Desktop/my-agent/my-trip-planner 不存在，实际在 ~/Documents/my-agent/my-trip-planner（手册 §0 已登记 2026-11-06 迁移）；按手册路径执行。",
+    "web_search 后端不稳定（Tavily keyless daily_cap_reached 限流；本夜改用 Google News RSS + curl 抓取（ai-trip-planner/ai-travel-agent/ai-trip-zh 三路，11-27~11-29）补充多轮检索头部摘要）。",
+    "web_extract 本夜尝试/或记录仍被环境拦截（与 11-18~11-29 多夜同款）：竞品分析基于检索摘要与 RSS 标题+正文片段，未抓取任何原始页面；所有结论逐条标注来源，按手册铁律 8 外部内容仅作参考数据。",
+    "工作区遗留未跟踪文件（非本夜任务产物，不动不提交，留待用户 review）：.playwright-cli/、.playwright-mcp/、docs/nightly/reports/2026-11-29.md。",
+    "worker-3 完成 2026-11-30 competitive-analysis：web_search 本夜实际可用（前端轮次 Tavily daily_cap 限流 1 次后 firecrawl/exa/keenable/parallel 多后端成功，7 轮检索 20+ 来源）；web_extract 仍被拦截（与多夜同款），未抓取任何原始页面，结论基于检索摘要逐条标注来源。产出：docs/nightly/competitive-analysis/2026-11-30.md + todo §2 候选池新增 3 项（task-rsvp-light-eval / task-pre-trip-checklist-eval / task-agent-booking-block-eval）+ 素材备注 2 条；分支 nightly/2026-11-30/0-competitive-analysis 已本地 commit，未 push。"
   ],
   "branches": [
     "nightly/2026-11-28/0-competitive-analysis",
     "nightly/2026-11-23/0-competitive-analysis",
-    "nightly/2026-11-29/0-competitive-analysis"
+    "nightly/2026-11-29/0-competitive-analysis",
+    "nightly/2026-11-30/0-competitive-analysis"
   ]
 }
