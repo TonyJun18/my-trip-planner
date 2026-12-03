@@ -30,7 +30,10 @@
 5. **每次开发自动创建新分支，只本地 commit，绝不 push、绝不合并回 main**：
    - 分支名：`nightly/<日期>/<序号>-<简短slug>`（如 `nightly/2026-09-20/1-competitive-analysis`）
    - 分支从当前 main 拉出；若 main 已有本地未合并的临时改动，先 `git stash` 再拉分支。
-   - 每个子任务一个 commit，commit message 用中文、清晰描述做了什么。
+   - 每个子任务一个 commit，commit message 必须符合 `AGENTS.md` §7 的 `<类型>[(<范围>)]: <中文摘要>`（摘要 ≤50 字、含中文、不加句号）。本流水线常用两种：
+     - `docs(nightly): <日期> <竞品分析/内容> —— <一句话结论>`
+     - `chore(checkpoint): <日期> <这一步做了什么>`
+     另有 `feat(<域>): …` / `fix(<域>): …` 用于实现类子任务。旧写法 `checkpoint(2026-12-03): …` 与 `竞品分析 2026-12-03：…` 会被 `.githooks/commit-msg` 拒绝。
    - 夜间**不** push 远程、不合并 main、不删分支。清晨由用户 review 后决定是否合并。
 6. **绝对路径纪律**：所有写文件使用绝对路径；写完检查 `resolved_path`；禁止 `rm -rf`（无人值守下删除高风险，需要清理时把文件 `mv` 到 `/tmp` 或跳过）。
 7. **禁止 `execute_code`**：cron 下该工具被安全策略 BLOCKED，一律用 terminal + read_file/write_file 完成。

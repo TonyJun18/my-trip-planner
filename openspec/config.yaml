@@ -9,15 +9,14 @@ schema: spec-driven
 #     Designs and tasks must cover Windows, macOS, and Linux
 #     Write all artifacts in Spanish
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+# Per-artifact rules：写进生成物的硬性内容要求（不是可选示例）
+# 规则本身由 `openspec` 在生成对应 artifact 时提示，不做机器校验；是否遵守由评审判断。
+rules:
+  design:
+    - 必须含 `## Alternatives considered` 一节：只列真实考虑过的替代方案与落选原因，没有替代方案时直接说明原因。
+    - 不得为满足格式虚构选项；内容诚实性由评审判定。
+  proposal:
+    - 必须明确写出「不做什么」（非目标），避免范围在实施期自行扩张。
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.

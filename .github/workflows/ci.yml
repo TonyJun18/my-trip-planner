@@ -201,3 +201,28 @@ jobs:
           push: false
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
+
+  # ── 4. 治理：文档结构门禁（无网络、无 DB、无密钥，约 5 秒）────────────
+  # 只校验「文档与决策记录的结构」：Agent Notes 格式、站内链接、父级模块索引。
+  # 刻意不校验提交信息 —— 本仓单人直接 push main，合并 nightly 分支会带入
+  # 旧风格提交且已无法 amend，全量 range 检查会天天红。提交信息由
+  # .githooks/commit-msg 与 .agents/skills/pre-push-checks 负责。
+  governance:
+    name: governance · notes + links + index
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # 自测先跑：证明规则本身会对也会错，避免门禁退化成永远 PASS
+      - name: 治理脚本自测
+        run: python3 scripts/test_governance.py
+
+      - name: 治理检查
+        run: python3 scripts/check_governance.py

@@ -1,0 +1,18 @@
+#!/bin/sh
+# 提交信息规范：scripts/check_governance.py，规则见 AGENTS.md §7。
+# 安装：python3 scripts/install_git_hooks.py
+# 只覆盖装过本钩子的 clone；`git commit --no-verify` 可跳过，不要用它绕过规范。
+
+ROOT=$(git rev-parse --show-toplevel) || exit 0
+
+# 优先用仓库 venv（本仓 backend/.venv 已由 uv 管理），否则退回系统 python3
+if [ -x "$ROOT/backend/.venv/bin/python" ]; then
+  PY="$ROOT/backend/.venv/bin/python"
+elif command -v python3 >/dev/null 2>&1; then
+  PY=$(command -v python3)
+else
+  echo "commit-msg: 未找到 python，跳过提交信息校验" >&2
+  exit 0
+fi
+
+exec "$PY" "$ROOT/scripts/check_governance.py" --commit-file "$1" --quiet

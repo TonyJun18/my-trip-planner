@@ -237,9 +237,18 @@ owner 一键把已分享行程发布到精选（目的地/天数/预算/一句�
 
 ## 目录结构
 
+> 改代码前先读 [`AGENTS.md`](AGENTS.md)（唯一行为权威：命令、红线、行为准则、提交信息）与
+> [`.agents/notes/README.md`](.agents/notes/README.md)（非平凡改动必须留的决策记录）。
+> 文档权威划分见 `docs/adr/` 之外的 [权威地图](.agents/notes/implemented/architecture/2026-12-03-doc-authority-map.md)。
+
 ```
 my-trip-planner/
 ├── img/                      # README 截图（首页/登录/详情/酒店/质检/画廊等）
+├── AGENTS.md                 # AI 编码助手与开发者的行为权威（CLAUDE.md 是指针）
+├── .agents/
+│   ├── notes/                # 决策记录（proposed/implemented/rejected/archived × 6 类）
+│   └── skills/               # 仓内技能（pre-push-checks / code-review / doc-standards / 归档）
+├── scripts/check_governance.py  # 文档结构门禁（Notes 格式 / 站内链接 / 模块索引 / 提交信息）
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # FastAPI 应用工厂（lifespan 启动规划执行器 + AgentLoop）
