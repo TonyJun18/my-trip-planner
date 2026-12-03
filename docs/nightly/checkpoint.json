@@ -1,6 +1,6 @@
 {
   "night": "2026-12-03",
-  "status": "in_progress",
+  "status": "completed_with_issues",
   "todo": [
     "competitive-analysis"
   ],
@@ -15,7 +15,8 @@
     "任务书给定路径 ~/Desktop/my-agent/my-trip-planner 不存在，实际在 ~/Documents/my-agent/my-trip-planner（手册 §0 已登记 2026-11-06 迁移）；按手册路径执行。",
     "12-02 工作区 checkpoint.json 未提交补正（status completed→completed_with_issues）已 stash 留存（stash message: 12-02 checkpoint 补正留存），本夜重建覆盖，stash 供用户 review 决定是否丢弃。",
     "docs/nightly/reports/2026-11-29.md / 2026-11-30.md / 2026-12-02.md 为 night-report 合法同步产物，非本夜任务，不动不提交。",
-    "2026-12-03 worker-5 接管：competitive-analysis 原由 night-worker-1 于 00:00 认领、night-worker-4 于 06:50 接管，09:15 已超 90 分钟认领有效期且分支无任何提交（HEAD==main 9e4c8ca）、无实现遗留；按手册 §3.5 重试协议接管（先核验未提交实现=无），认领者改为 night-worker-5，随后执行竞品分析。"
+    "2026-12-03 worker-5 接管：competitive-analysis 原由 night-worker-1 于 00:00 认领、night-worker-4 于 06:50 接管，09:15 已超 90 分钟认领有效期且分支无任何提交（HEAD==main 9e4c8ca）、无实现遗留；按手册 §3.5 重试协议接管（先核验未提交实现=无），认领者改为 night-worker-5，随后执行竞品分析。",
+    "night-report（2026-12-03）：晨报已生成 docs/nightly/reports/2026-12-03.md，status 更新为 completed_with_issues（本夜 1/1 任务完成有提交，issues 均为过程性说明，无任务级失败）；checkpoint 更新未 commit（工作区待处理），report 文件未入库（与既往 night 一致）。"
   ],
   "branches": [
     "nightly/2026-12-03/0-competitive-analysis"
