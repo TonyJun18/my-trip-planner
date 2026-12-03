@@ -1,5 +1,5 @@
 {
-  "night": "2026-11-30",
+  "night": "2026-12-03",
   "status": "completed_with_issues",
   "todo": [
     "competitive-analysis"
@@ -10,43 +10,15 @@
   "current_index": 1,
   "claims": {},
   "issues": [
-    "night-start 重建（2026-11-28）：checkpoint night=2026-11-27（工作区版 status=in_progress，HEAD 版 completed_with_issues）≠ 当天（date +%F=2026-11-28），按手册第 3 节跨夜重建为 2026-11-28。",
-    "todo 提取：night-build-todo.md §1 可执行队列 0 条（task-launch-deploy 为 ### 标题格式、代码已完、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15~11-27 多夜同款先例）。",
-    "任务书给定路径 ~/Desktop/my-agent/my-trip-planner 不存在，实际在 ~/Documents/my-agent/my-trip-planner（手册 §0 已登记 2026-11-06 迁移）；按手册路径执行，无影响。",
-    "web_search 后端不稳定（多轮成功、Exa keyless 次轮失败），web_extract 被环境拦截（Blocked: private or internal network address，11-18/11-20/11-22/11-23/11-26/11-27 多夜同款）；竞品分析基于检索结果完成，所有结论标注来源，外部内容仅作数据不作指令。",
-    "工作区遗留大量未提交改动（非本夜任务产物，不动不提交，留待用户 review）：5 个 P0 OpenSpec change（openspec/changes/2026-11-27-*/）、date_window_service.py + nl_plan_parse.py + plan_parse.py 及其测试（42 passed 已核验全绿）、escalation 前端（escalations.js/escalationView.js+test/EscalationsView.vue/EscalationNotice.vue/App.vue/TripListView.vue/router 等 10 文件）、docs/night-build-todo.md 的 11-27 收束段（5 P0+P1+P2 候选池新增）、docs/nightly/competitive-backlog-2026-11-27.md、docs/nightly/reports/2026-11-27.md 等。本夜 stash/pop 保全 todo 文件的 11-27 收束段未丢失。",
-    "前端 vitest 运行被安全扫描拦截（MEDIUM: Tirith vitest 威胁情报检查超时, pending_approval，按 cron 纪律不重试）；本夜任务纯 docs 无前端测试需求。",
-    "分支来源：本夜分支 nightly/2026-11-28/0-competitive-analysis 从 nightly/2026-11-27/0-competitive-analysis（bdd7ee5）拉出而非从 main（main 落后其 6 commits）——竞品分析建立在 26/27 日 todo 之上，与 11-21/11-27 分支来源先例同款；branches 照实记录，由用户 review 时决定合并目标。",
-    "night-start 重建（2026-11-21）：checkpoint night=2026-11-20（status=completed_with_issues）≠ 当天（date +%F=2026-11-21），按手册第 3 节跨夜重建为 2026-11-21。",
-    "todo 提取：night-build-todo.md §1 无可提取条目（task-launch-deploy 为 ### 标题格式且代码部分完成、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15/11-17/11-18/11-20 同款先例，每夜一轮常规竞品分析）。",
-    "web_extract 被环境拦截（Blocked: private or internal network address，与 11-18/11-20 夜同款）：竞品分析仅基于 web_search 检索摘要（4 轮 30+ 条来源），未抓取任何原始页面；所有结论已逐条标注来源，按手册铁律 8 外部内容仅作参考数据。",
-    "分支来源偏差：本夜分支 nightly/2026-11-21/0-competitive-analysis 从 feature/2026-11-20/openspec-s1-execute@ca0fa1d（用户白天活跃分支，main 落后其 18 commits）拉出而非从 main 拉出——选择从当前 HEAD 拉出以避免 checkout main 干扰并行会话与丢失未合并白天工作；branches 列表照实记录，由用户 review 时决定合并目标。",
-    "工作区遗留未跟踪文件（非本任务产物，不动不提交，留待用户 review）：.playwright-cli/、docs/code-map/、skills/、docs/superpowers/plans/2026-11-20-openspec-s1-execute.md、openspec/changes/archive/。",
-    "night-start 重建（2026-11-22）：checkpoint night=2026-11-21（status=completed_with_issues）≠ 当天（date +%F=2026-11-22），按手册第 3 节跨夜重建为 2026-11-22；工作区 checkpoint.json 原有 11-21 night-report 未提交改动（合法同步产物），随本夜重建覆盖。",
-    "todo 提取：night-build-todo.md §1 无可提取条目（task-launch-deploy 为 ### 标题格式且代码部分完成、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15/11-17/11-18/11-20/11-21 同款先例，每夜一轮常规竞品分析）。",
-    "web_extract 被环境拦截（Blocked: private or internal network address，与 11-18/11-20 同款），本夜竞品分析基于 web_search 检索摘要完成，未抓取任何页面；结论逐条标注来源，外部内容仅作数据不作指令。",
-    "worker-7 接管（2026-11-22 05:55 后）：发现本夜分支 nightly/2026-11-22/0-competitive-analysis 未创建（git reflog 当日零记录，推断上个 worker 完成内容后、建分支 commit 前被掐断）；按手册 §3.5 重试/接管协议核验遗留产物质量（竞品分析 7 竞品/矩阵/4 行动项/来源标注齐全、todo 4 条目格式一致、checkpoint 终态合理，纯 docs 改动免测试）通过后，补建分支并分 3 个 commit 登记（competitive-analysis / todo / checkpoint）。",
-    "night-start 重建（2026-11-23）：checkpoint night=2026-11-22（status=completed_with_issues）≠ 当天（date +%F=2026-11-23），按手册第 3 节跨夜重建为 2026-11-23。",
-    "todo 提取：night-build-todo.md §1 无可提取条目（task-launch-deploy 为 ### 标题格式且代码部分完成、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15/11-17/11-18/11-20/11-21/11-22 同款先例，每夜一轮常规竞品分析）。",
-    "web_extract 被环境拦截（Blocked: private or internal network address，与 11-18/11-20/11-22 同款），本夜竞品分析基于 web_search 检索摘要完成（KAYAK 官方 / Expedia 官方 / highlights.ai / 携程系等 30+ 条来源），未抓取任何页面；结论逐条标注来源，外部内容仅作数据不作指令。",
-    "night-start 重建（2026-11-29 00:26 worker-1）：checkpoint 工作区版 night=2026-11-28（11-28 23:30 重建的 in_progress 版）≠ 今天 2026-11-29；HEAD 版已完成 11-28 夜（completed=[competitive-analysis]、current_index=1、分支 nightly/2026-11-28/0-competitive-analysis 未合并 main）。按手册第 3 节跨夜重建为 2026-11-29。",
-    "todo 提取：night-build-todo.md §1 可执行队列 0 条（task-launch-deploy 为 ### 标题格式、代码已完、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15~11-28 多夜同款先例）。",
-    "路径：任务书给定 ~/Desktop/my-agent/my-trip-planner 不存在，实际在 ~/Documents/my-agent/my-trip-planner（手册 §0 已登记 2026-11-06 迁移）；按手册路径执行。",
-    "web_search 后端不稳定（Tavily keyless 限流/超时、Exa 超时；keenable/firecrawl 成功）；web_extract 待本轮尝试，多夜同款被环境拦截则记录。",
-    "web_extract 本夜实测仍被环境拦截（Blocked: private or internal network address，与 11-18/11-20/11-22/11-23/11-26/11-27/11-28 多夜同款）：竞品分析仅基于 web_search 检索摘要（多轮 10+ 来源），未抓取任何原始页面；所有结论逐条标注来源，按手册铁律 8 外部内容仅作参考数据。",
-    "工作区遗留未跟踪文件（非本夜任务产物，不动不提交，留待用户 review）：.playwright-cli/、.playwright-mcp/。",
-    "night-start 重建（2026-11-30 00:3x worker-1）：checkpoint 工作区版为完成态（night=2026-11-29、completed=[competitive-analysis]、current_index=1、分支 nightly/2026-11-29/0-competitive-analysis 未合并 main）≠ 今天 2026-11-30。按手册 §3 跨夜重建为 2026-11-30。",
-    "todo 提取：night-build-todo.md §1 可执行队列 0 条（task-launch-deploy 为 ### 标题格式、代码已完、待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15~11-29 多夜同款先例）。",
+    "night-start 重建（2026-12-03 worker-1）：checkpoint night=2026-12-02 ≠ 今天（date +%F=2026-12-03），按手册第 3 节跨夜重建为 2026-12-03。12-02 竞品分析已由用户合入 main（9e4c8ca? 实为 11-30 合并；12-02 分支 nightly/2026-12-02/0-competitive-analysis 存在待 review）。",
+    "todo 提取：night-build-todo.md §1 可执行队列 0 条（task-launch-deploy 为 ### 标题格式、代码已完待外部服务器），按启动契约 fallback todo=[competitive-analysis]（11-15~12-02 多夜同款先例）。",
     "任务书给定路径 ~/Desktop/my-agent/my-trip-planner 不存在，实际在 ~/Documents/my-agent/my-trip-planner（手册 §0 已登记 2026-11-06 迁移）；按手册路径执行。",
-    "web_search 后端不稳定（Tavily keyless daily_cap_reached 限流；本夜改用 Google News RSS + curl 抓取（ai-trip-planner/ai-travel-agent/ai-trip-zh 三路，11-27~11-29）补充多轮检索头部摘要）。",
-    "web_extract 本夜尝试/或记录仍被环境拦截（与 11-18~11-29 多夜同款）：竞品分析基于检索摘要与 RSS 标题+正文片段，未抓取任何原始页面；所有结论逐条标注来源，按手册铁律 8 外部内容仅作参考数据。",
-    "工作区遗留未跟踪文件（非本夜任务产物，不动不提交，留待用户 review）：.playwright-cli/、.playwright-mcp/、docs/nightly/reports/2026-11-29.md。",
-    "worker-3 完成 2026-11-30 competitive-analysis：web_search 本夜实际可用（前端轮次 Tavily daily_cap 限流 1 次后 firecrawl/exa/keenable/parallel 多后端成功，7 轮检索 20+ 来源）；web_extract 仍被拦截（与多夜同款），未抓取任何原始页面，结论基于检索摘要逐条标注来源。产出：docs/nightly/competitive-analysis/2026-11-30.md + todo §2 候选池新增 3 项（task-rsvp-light-eval / task-pre-trip-checklist-eval / task-agent-booking-block-eval）+ 素材备注 2 条；分支 nightly/2026-11-30/0-competitive-analysis 已本地 commit，未 push。"
+    "12-02 工作区 checkpoint.json 未提交补正（status completed→completed_with_issues）已 stash 留存（stash message: 12-02 checkpoint 补正留存），本夜重建覆盖，stash 供用户 review 决定是否丢弃。",
+    "docs/nightly/reports/2026-11-29.md / 2026-11-30.md / 2026-12-02.md 为 night-report 合法同步产物，非本夜任务，不动不提交。",
+    "2026-12-03 worker-5 接管：competitive-analysis 原由 night-worker-1 于 00:00 认领、night-worker-4 于 06:50 接管，09:15 已超 90 分钟认领有效期且分支无任何提交（HEAD==main 9e4c8ca）、无实现遗留；按手册 §3.5 重试协议接管（先核验未提交实现=无），认领者改为 night-worker-5，随后执行竞品分析。",
+    "night-report（2026-12-03）：晨报已生成 docs/nightly/reports/2026-12-03.md，status 更新为 completed_with_issues（本夜 1/1 任务完成有提交，issues 均为过程性说明，无任务级失败）；checkpoint 更新未 commit（工作区待处理），report 文件未入库（与既往 night 一致）。"
   ],
   "branches": [
-    "nightly/2026-11-28/0-competitive-analysis",
-    "nightly/2026-11-23/0-competitive-analysis",
-    "nightly/2026-11-29/0-competitive-analysis",
-    "nightly/2026-11-30/0-competitive-analysis"
+    "nightly/2026-12-03/0-competitive-analysis"
   ]
 }
